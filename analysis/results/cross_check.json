@@ -1,0 +1,57 @@
+[
+ {
+  "check": "calibration",
+  "ok": true,
+  "detail": "4.4305, 2.1661"
+ },
+ {
+  "check": "Cliff conversion Scratched/worn vs new",
+  "ok": true,
+  "detail": "0.520, -0.136, 1.194"
+ },
+ {
+  "check": "Cliff conversion Non-daily vs daily washing",
+  "ok": true,
+  "detail": "0.553, 0.022, 1.097"
+ },
+ {
+  "check": "precision four",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "precision seven",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "precision uncensored",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "power binary",
+  "ok": true,
+  "detail": "Python 0.0046, tool 0.0049"
+ },
+ {
+  "check": "power binaryTop",
+  "ok": true,
+  "detail": "Python 0.2968, tool 0.2935"
+ },
+ {
+  "check": "power ordinal",
+  "ok": true,
+  "detail": "Python 0.3957, tool 0.3928"
+ },
+ {
+  "check": "power extended",
+  "ok": true,
+  "detail": "Python 0.6273, tool 0.6245"
+ },
+ {
+  "check": "power continuous",
+  "ok": true,
+  "detail": "Python 0.6885, tool 0.6856"
+ }
+]

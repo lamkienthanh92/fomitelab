@@ -1,0 +1,190 @@
+{
+ "models": [
+  {
+   "model": "Normal (main analysis)",
+   "spec": {
+    "kind": "normal"
+   },
+   "location": 4.430454792586613,
+   "scale": 2.166067424038609,
+   "structural_zero": 0.0,
+   "sd": 2.166067424038609,
+   "above_300k": 0.3144730316933766,
+   "above_1e7": 0.11775744365676194,
+   "log10_arith_mean": 9.83214452269751,
+   "power_49": {
+    "1.0": {
+     "binary": 0.0032,
+     "binaryTop": 0.2473,
+     "ordinal": 0.3427,
+     "extended": 0.5649,
+     "continuous": 0.6259
+    },
+    "0.5": {
+     "binary": 0.0008,
+     "binaryTop": 0.0751,
+     "ordinal": 0.1211,
+     "extended": 0.1834,
+     "continuous": 0.2034
+    }
+   },
+   "n80_1log10": {
+    "binary": 678,
+    "binaryTop": 179,
+    "ordinal": 150,
+    "extended": 86,
+    "continuous": 74
+   }
+  },
+  {
+   "model": "Normal truncated at 10^7 colonies",
+   "spec": {
+    "kind": "truncated",
+    "upper": 7.0
+   },
+   "location": 4.781412802744699,
+   "scale": 2.2574388032835953,
+   "structural_zero": 0.0,
+   "sd": 1.784086764599057,
+   "above_300k": 0.25815758272471523,
+   "above_1e7": 0.0,
+   "log10_arith_mean": 5.821901742806872,
+   "power_49": {
+    "1.0": {
+     "binary": 0.0046,
+     "binaryTop": 0.26,
+     "ordinal": 0.3589,
+     "extended": 0.7023,
+     "continuous": 0.7822
+    },
+    "0.5": {
+     "binary": 0.0011,
+     "binaryTop": 0.0783,
+     "ordinal": 0.1252,
+     "extended": 0.2318,
+     "continuous": 0.2747
+    }
+   },
+   "n80_1log10": {
+    "binary": 688,
+    "binaryTop": 167,
+    "ordinal": 153,
+    "extended": 62,
+    "continuous": 51
+   }
+  },
+  {
+   "model": "Skew-normal, short upper tail (shape -4)",
+   "spec": {
+    "kind": "skewnormal",
+    "shape": -4.0
+   },
+   "location": 5.808081251886981,
+   "scale": 2.5048242742806326,
+   "structural_zero": 0.0,
+   "sd": 1.5858296472927471,
+   "above_300k": 0.14135343952390106,
+   "above_1e7": 0.0018616223171275537,
+   "log10_arith_mean": 5.374189928924027,
+   "power_49": {
+    "1.0": {
+     "binary": 0.004,
+     "binaryTop": 0.2905,
+     "ordinal": 0.3848,
+     "extended": 0.878,
+     "continuous": 0.8773
+    },
+    "0.5": {
+     "binary": 0.0007,
+     "binaryTop": 0.0833,
+     "ordinal": 0.1311,
+     "extended": 0.3474,
+     "continuous": 0.3411
+    }
+   },
+   "n80_1log10": {
+    "binary": 764,
+    "binaryTop": 154,
+    "ordinal": 132,
+    "extended": 39,
+    "continuous": 41
+   }
+  },
+  {
+   "model": "Zero-inflated normal, SD 1.5 log10",
+   "spec": {
+    "kind": "zinormal",
+    "sigma": 1.5
+   },
+   "location": 3.906100597185163,
+   "scale": 1.5,
+   "structural_zero": 0.015875051092636504,
+   "sd": 1.5,
+   "above_300k": 0.1451285595783264,
+   "above_1e7": 0.019264583240813617,
+   "log10_arith_mean": 6.489559068706353,
+   "power_49": {
+    "1.0": {
+     "binary": 0.0011,
+     "binaryTop": 0.4561,
+     "ordinal": 0.5494,
+     "extended": 0.8463,
+     "continuous": 0.8452
+    },
+    "0.5": {
+     "binary": 0.0005,
+     "binaryTop": 0.1277,
+     "ordinal": 0.1788,
+     "extended": 0.3227,
+     "continuous": 0.3224
+    }
+   },
+   "n80_1log10": {
+    "binary": null,
+    "binaryTop": 96,
+    "ordinal": 91,
+    "extended": 43,
+    "continuous": 43
+   }
+  },
+  {
+   "model": "Zero-inflated normal, SD 1.0 log10",
+   "spec": {
+    "kind": "zinormal",
+    "sigma": 1.0
+   },
+   "location": 3.4443117216619124,
+   "scale": 1.0,
+   "structural_zero": 0.020127667353153227,
+   "sd": 1.0,
+   "above_300k": 0.020612445686178395,
+   "above_1e7": 0.00018470145349373188,
+   "log10_arith_mean": 4.586773763403665,
+   "power_49": {
+    "1.0": {
+     "binary": 0.0003,
+     "binaryTop": 0.8089,
+     "ordinal": 0.8579,
+     "extended": 0.9936,
+     "continuous": 0.9783
+    },
+    "0.5": {
+     "binary": 0.0004,
+     "binaryTop": 0.2524,
+     "ordinal": 0.3301,
+     "extended": 0.5957,
+     "continuous": 0.5456
+    }
+   },
+   "n80_1log10": {
+    "binary": null,
+    "binaryTop": 49,
+    "ordinal": 42,
+    "extended": 21,
+    "continuous": 24
+   }
+  }
+ ],
+ "note": "Structural zeros are given a log10 load of -1 for the uncensored outcome.",
+ "seconds": 128.4
+}

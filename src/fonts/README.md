@@ -1,0 +1,1 @@
+Lora-subset.woff: Latin subset of Lora (variable, weights 400–700) by Cyreal, licensed under the SIL Open Font License 1.1. Add the licence text as OFL.txt in this folder before distribution (it is available from the Lora repository and from https://openfontlicense.org). The subset is embedded in dist/index.html by build.js.

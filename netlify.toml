@@ -1,0 +1,3 @@
+# Static site: the page in dist/ is already built and committed.
+[build]
+  publish = "dist"

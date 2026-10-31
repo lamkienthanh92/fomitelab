@@ -1,0 +1,283 @@
+{
+ "sigma": [
+  1.3850731733468784,
+  2.219578866313046,
+  4.593035300078682
+ ],
+ "mu": [
+  3.452747327863226,
+  4.461077463965992,
+  7.353760870097289
+ ],
+ "V1": {
+  "scratched/worn": {
+   "n": 64,
+   "observed": 64,
+   "pred_ppi": [
+    59,
+    63,
+    64
+   ],
+   "prev_pred": [
+    0.9325298328794324,
+    0.985789836530093,
+    0.9984979545971708
+   ],
+   "ok": true,
+   "tail_p": 0.8321
+  },
+  "new": {
+   "n": 34,
+   "observed": 32,
+   "pred_ppi": [
+    27,
+    33,
+    34
+   ],
+   "prev_pred": [
+    0.8450338739325668,
+    0.9596164654553643,
+    0.9946684241404076
+   ],
+   "ok": true,
+   "tail_p": 0.87265
+  },
+  "non-daily wash": {
+   "n": 40,
+   "observed": 40,
+   "pred_ppi": [
+    37,
+    40,
+    40
+   ],
+   "prev_pred": [
+    0.9470145093496511,
+    0.9915806811231787,
+    0.9994131025610986
+   ],
+   "ok": true,
+   "tail_p": 1.0
+  },
+  "daily wash": {
+   "n": 58,
+   "observed": 56,
+   "pred_ppi": [
+    49,
+    56,
+    58
+   ],
+   "prev_pred": [
+    0.8735552330255674,
+    0.9655321752655301,
+    0.9949676911908771
+   ],
+   "ok": true,
+   "tail_p": 1.0
+  }
+ },
+ "V1_all_ok": true,
+ "delta_SD": {
+  "scratched vs new": [
+   -0.1414703730306569,
+   0.4452418899858478,
+   1.030019718782368
+  ],
+  "non-daily vs daily washing": [
+   -0.03703703795793519,
+   0.5653862510124805,
+   1.2176019977187456
+  ]
+ },
+ "power_delta": {
+  "49": {
+   "0.1": {
+    "binary": 0.0,
+    "ordinal4": 0.067,
+    "ordinal7": 0.0815,
+    "continuous": 0.0765
+   },
+   "0.2": {
+    "binary": 0.0015,
+    "ordinal4": 0.118,
+    "ordinal7": 0.1585,
+    "continuous": 0.161
+   },
+   "0.3": {
+    "binary": 0.002,
+    "ordinal4": 0.189,
+    "ordinal7": 0.307,
+    "continuous": 0.3365
+   },
+   "0.4": {
+    "binary": 0.0005,
+    "ordinal4": 0.27,
+    "ordinal7": 0.4465,
+    "continuous": 0.499
+   },
+   "0.5": {
+    "binary": 0.0065,
+    "ordinal4": 0.4025,
+    "ordinal7": 0.623,
+    "continuous": 0.679
+   },
+   "0.6": {
+    "binary": 0.012,
+    "ordinal4": 0.544,
+    "ordinal7": 0.7815,
+    "continuous": 0.835
+   },
+   "0.8": {
+    "binary": 0.0385,
+    "ordinal4": 0.7695,
+    "ordinal7": 0.949,
+    "continuous": 0.969
+   },
+   "1.0": {
+    "binary": 0.0855,
+    "ordinal4": 0.9275,
+    "ordinal7": 0.9975,
+    "continuous": 0.9995
+   }
+  },
+  "150": {
+   "0.1": {
+    "binary": 0.0155,
+    "ordinal4": 0.107,
+    "ordinal7": 0.1395,
+    "continuous": 0.1545
+   },
+   "0.2": {
+    "binary": 0.0195,
+    "ordinal4": 0.228,
+    "ordinal7": 0.374,
+    "continuous": 0.4115
+   },
+   "0.3": {
+    "binary": 0.0635,
+    "ordinal4": 0.448,
+    "ordinal7": 0.6725,
+    "continuous": 0.7385
+   },
+   "0.4": {
+    "binary": 0.1035,
+    "ordinal4": 0.683,
+    "ordinal7": 0.894,
+    "continuous": 0.9265
+   },
+   "0.5": {
+    "binary": 0.1815,
+    "ordinal4": 0.843,
+    "ordinal7": 0.978,
+    "continuous": 0.992
+   },
+   "0.6": {
+    "binary": 0.302,
+    "ordinal4": 0.953,
+    "ordinal7": 0.998,
+    "continuous": 0.9995
+   },
+   "0.8": {
+    "binary": 0.53,
+    "ordinal4": 0.997,
+    "ordinal7": 1.0,
+    "continuous": 1.0
+   },
+   "1.0": {
+    "binary": 0.7645,
+    "ordinal4": 1.0,
+    "ordinal7": 1.0,
+    "continuous": 1.0
+   }
+  }
+ },
+ "power_prev": {
+  "0.3": {
+   "binary": 0.36466666666666664,
+   "ordinal4": 0.472,
+   "ordinal7": 0.4706666666666667,
+   "continuous": 0.6986666666666667
+  },
+  "0.5": {
+   "binary": 0.44866666666666666,
+   "ordinal4": 0.5786666666666667,
+   "ordinal7": 0.582,
+   "continuous": 0.6853333333333333
+  },
+  "0.8": {
+   "binary": 0.3293333333333333,
+   "ordinal4": 0.5986666666666667,
+   "ordinal7": 0.6413333333333333,
+   "continuous": 0.688
+  },
+  "0.9": {
+   "binary": 0.196,
+   "ordinal4": 0.5793333333333334,
+   "ordinal7": 0.6713333333333333,
+   "continuous": 0.6993333333333334
+  },
+  "0.95": {
+   "binary": 0.06733333333333333,
+   "ordinal4": 0.4766666666666667,
+   "ordinal7": 0.6546666666666666,
+   "continuous": 0.6913333333333334
+  },
+  "0.98": {
+   "binary": 0.004666666666666667,
+   "ordinal4": 0.38,
+   "ordinal7": 0.6293333333333333,
+   "continuous": 0.6873333333333334
+  }
+ },
+ "V2": [
+  {
+   "p": 0.95,
+   "n": 20,
+   "wilson_cov": 0.924025,
+   "newcombe_cov": 0.9979,
+   "newcombe_width": 0.3767296974437376,
+   "fisher_type1": 0.00225
+  },
+  {
+   "p": 0.95,
+   "n": 50,
+   "wilson_cov": 0.9632,
+   "newcombe_cov": 0.979525,
+   "newcombe_width": 0.2059631736837204,
+   "fisher_type1": 0.00775
+  },
+  {
+   "p": 0.95,
+   "n": 98,
+   "wilson_cov": 0.96885,
+   "newcombe_cov": 0.96315,
+   "newcombe_width": 0.13632444539535804,
+   "fisher_type1": 0.0175
+  },
+  {
+   "p": 0.98,
+   "n": 20,
+   "wilson_cov": 0.9386,
+   "newcombe_cov": 0.99995,
+   "newcombe_width": 0.3453555115171096,
+   "fisher_type1": 0.0
+  },
+  {
+   "p": 0.98,
+   "n": 50,
+   "wilson_cov": 0.920475,
+   "newcombe_cov": 0.997475,
+   "newcombe_width": 0.171239426428667,
+   "fisher_type1": 0.0005
+  },
+  {
+   "p": 0.98,
+   "n": 98,
+   "wilson_cov": 0.955175,
+   "newcombe_cov": 0.98505,
+   "newcombe_width": 0.10430539366973962,
+   "fisher_type1": 0.00325
+  }
+ ],
+ "V2_ok": false,
+ "seconds": 97.1
+}

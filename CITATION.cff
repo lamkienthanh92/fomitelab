@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "FomiteLab: sample-size planning and interpretation for contamination surveys in which almost every sample is positive"
+version: 0.5.0
+date-released: 2026-11-01
+type: software
+authors:
+  - family-names: "Lâm"
+    given-names: "Kiến Thành"
+    affiliation: "Faculty of Medical Technology, Van Lang University, Ho Chi Minh City, Vietnam"
+  # Add the other authors here, in the same order as in the manuscript.
+license: MIT
+keywords:
+  - contamination
+  - fomites
+  - ceiling effect
+  - censored data
+  - statistical power
+  - sample size
+  - ordinal outcome
+  - exposure assessment
+abstract: >-
+  FomiteLab is a browser-based tool for planning and interpreting surveys of microbial contamination
+  when almost every sample is positive. It models each sample's true contamination load as a normal latent
+  variable observed through colony-count categories, compares the power of binary, ordinal, extended
+  ordinal and uncensored outcomes, and reports the smallest difference a completed comparison could detect.
+# After the repository exists, add:
+# repository-code: "https://github.com/<owner>/fomitelab"
+# url: "https://<your-site>.netlify.app"
+# After Zenodo mints the DOI, add:
+# identifiers:
+#   - type: doi
+#     value: "10.5281/zenodo.XXXXXXX"

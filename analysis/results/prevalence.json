@@ -1,0 +1,67 @@
+{
+ "sigma": 2.166067424038609,
+ "n": 49,
+ "shift_sd": 0.5,
+ "rows": [
+  {
+   "prevalence": 0.05,
+   "share_top": 0.002645263501227683,
+   "binary": 0.0656,
+   "binaryTop": 0.0,
+   "ordinal": 0.181,
+   "extended_up": 0.181,
+   "extended_down": 0.4374,
+   "continuous": 0.6901
+  },
+  {
+   "prevalence": 0.2,
+   "share_top": 0.023541203976791276,
+   "binary": 0.3125,
+   "binaryTop": 0.008,
+   "ordinal": 0.4087,
+   "extended_up": 0.4087,
+   "extended_down": 0.5906,
+   "continuous": 0.6887
+  },
+  {
+   "prevalence": 0.5,
+   "share_top": 0.12632490117246398,
+   "binary": 0.4397,
+   "binaryTop": 0.2242,
+   "ordinal": 0.5811,
+   "extended_up": 0.5862,
+   "extended_down": 0.6446,
+   "continuous": 0.6936
+  },
+  {
+   "prevalence": 0.8,
+   "share_top": 0.38120571444966794,
+   "binary": 0.3189,
+   "binaryTop": 0.4017,
+   "ordinal": 0.6026,
+   "extended_up": 0.6409,
+   "extended_down": 0.6118,
+   "continuous": 0.6831
+  },
+  {
+   "prevalence": 0.95,
+   "share_top": 0.6917851314566686,
+   "binary": 0.0642,
+   "binaryTop": 0.3748,
+   "ordinal": 0.4842,
+   "extended_up": 0.6356,
+   "extended_down": 0.4845,
+   "continuous": 0.6837
+  },
+  {
+   "prevalence": 0.98,
+   "share_top": 0.8185391676298193,
+   "binary": 0.0043,
+   "binaryTop": 0.284,
+   "ordinal": 0.3859,
+   "extended_up": 0.6251,
+   "extended_down": 0.386,
+   "continuous": 0.6834
+  }
+ ]
+}
