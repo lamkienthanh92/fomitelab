@@ -33,4 +33,21 @@ const pw = L.power({ mu, sigma, n1: 49, n2: 49, delta: 0.5, reps: 20000, seed: 9
 ok('uncensored power vs exact Welch/t power', Math.abs(pw.continuous - 0.6880) < 3.5 * se, (pw.continuous * 100).toFixed(1) + '%');
 const ex = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/exhibits.json')));
 for (const k of L.OUTCOMES) { const a = pw[k], b = ex.now[k], s2 = Math.sqrt(a * (1 - a) / 20000 + b * (1 - b) / 40000) + 1e-9; ok(`power ${k} vs data/exhibits.json`, Math.abs(a - b) < 4 * s2, `${(a * 100).toFixed(1)}% vs ${(b * 100).toFixed(1)}%`); }
+
+// 7. v0.6: joint (Dirichlet) calibration, fit to all four categories, margin-based reading, unequal groups
+const cr = JSON.parse(fs.readFileSync(path.join(__dirname, '../analysis/results/calibration_r1.json')));
+{ const c = L.calibrate(2, 80, 98, 0, L.T_TOP, { draws: 20000, seed: 5 });
+  ok('Dirichlet calibration: 95% interval of SD vs Python (1.42–3.68)', Math.abs(c.sigma[0] - cr.dirichlet.sigma[0]) < 0.04 && Math.abs(c.sigma[2] - cr.dirichlet.sigma[2]) < 0.12, c.sigma.map(v => v.toFixed(2)).join(' / ')); }
+{ const f = L.fitCategories([2, 11, 5, 80], L.CUTS4);
+  ok('ML fit to the four observed categories vs Python (4.44, 2.18)', Math.abs(f.mu - cr.muML) < 1e-4 && Math.abs(f.sigma - cr.sML) < 1e-4 && Math.abs(f.chi2 - cr.gof.ML.chi2) < 1e-5, `${f.mu.toFixed(4)}, ${f.sigma.toFixed(4)}, chi2 ${f.chi2.toFixed(4)}`); }
+{ const r10 = E.analyseRow({ factor: 'brush', ga: 'No', xa: 47, na: 48, gb: 'Yes', xb: 49, nb: 50 }, 300, 0.10), r8 = E.analyseRow({ factor: 'brush', ga: 'No', xa: 47, na: 48, gb: 'Yes', xb: 49, nb: 50 }, 300, 0.08);
+  ok('margin reading: dedicated brush within ±10 pp, inconclusive at ±8 pp', r10.label === 'Within margin' && r8.label === 'Inconclusive'); }
+{ const cfg = { mu, sigma, cutsOrd: L.CUTS4 }, a = L.power({ ...cfg, n1: 64, n2: 34, delta: 0.5, reps: 4000, seed: 9 }), b = L.power({ ...cfg, n1: 49, n2: 49, delta: 0.5, reps: 4000, seed: 9 });
+  ok('unbalanced groups (64 vs 34) have less power than balanced ones (49 vs 49)', a.ordinal < b.ordinal + 0.01, `${(a.ordinal * 100).toFixed(1)}% vs ${(b.ordinal * 100).toFixed(1)}%`); }
+
+// 8. v0.6: model-based shift from both groups' categories vs independent Python (analysis/results/group_fit.json)
+const gf = JSON.parse(fs.readFileSync(path.join(__dirname, '../analysis/results/group_fit.json')));
+for (const gr of E.GROUPS) { const f = L.fitShift(gr.ca, gr.cb, L.CUTS4), py = gf[gr.name];
+  ok(`ML shift, ${gr.name}, vs Python`, Math.abs(f.shift - py.shift_log10) < 1e-3 && Math.abs(f.lo - py.shift_ci_log10[0]) < 5e-3 && Math.abs(f.hi - py.shift_ci_log10[1]) < 5e-3 && Math.abs(f.p - py.lrt_p) < 1e-3, `${f.shift.toFixed(3)} (${f.lo.toFixed(2)} to ${f.hi.toFixed(2)}), p ${f.p.toFixed(3)}`);
+  ok(`category counts reproduce the published Cliff's delta and p, ${gr.name}`, Math.abs(S.cliffCounts(gr.cb, gr.ca).d - py.published.cliff) < 0.0006 && Math.abs(L.mwuCounts(gr.ca, gr.cb) - py.published.p) < 0.0006); }
 console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed'); process.exit(failed ? 1 : 0);

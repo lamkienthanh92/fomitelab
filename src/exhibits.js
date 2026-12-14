@@ -14,23 +14,30 @@
   // groups with the proportion above 300 colonies and the number with any growth: name, > 300, n, any growth
   const LG = [['Scratched/worn', 55, 64, 64], ['New', 25, 34, 32], ['Non-daily washing', 36, 40, 40], ['Daily washing', 44, 58, 56]];
   // published ordinal trends (Cliff's delta with 95% CI): A vs B, with the > 300 counts used for the model-based shift
+  // category counts per group (no growth, 1-100, 101-300, > 300) from Figure 1B-C of Le et al. (2026); A = group of interest
+  const GROUPS = [{ name: 'Bottle condition', a: 'Scratched/worn', b: 'New', ca: [0, 5, 4, 55], cb: [2, 6, 1, 25] }, { name: 'Washing frequency', a: 'Non-daily', b: 'Daily', ca: [0, 2, 2, 36], cb: [2, 9, 3, 44] }];
   const CLIFF = [{ name: 'Scratched/worn vs new', d: [0.141, -0.037, 0.319], top: [55, 64, 25, 34] }, { name: 'Non-daily vs daily washing', d: [0.150, 0.006, 0.294], top: [36, 40, 44, 58] }];
-  const EX = { N: 98, none: 2, top: 80, n: 49, d0: 0.5, sdShifts: [0.3, 0.5, 0.8], logShifts: [0.5, 1.0], target: 0.8 };
+  const EX = { N: 98, none: 2, top: 80, counts4: [2, 11, 5, 80], n: 49, d0: 0.5, sdShifts: [0.3, 0.5, 0.8], logShifts: [0.5, 1.0], target: 0.8, margin: 0.10,
+    alloc: [{ name: 'Bottle condition', n1: 64, n2: 34, cliff: 0 }, { name: 'Washing frequency', n1: 40, n2: 58, cliff: 1 }] };
 
-  // one comparison of contaminated proportions: Newcombe RD, Fisher p, smallest detectable difference in each direction
-  function analyseRow(r, reps = 2000) {
+  // one comparison of contaminated proportions: Newcombe RD, Fisher p, smallest detectable difference in each direction.
+  // Reading (v0.6): significant at 0.05 -> 'Difference detected'; otherwise the 95% CI is compared with the margin of practical
+  // importance (+/- margin): entirely inside -> 'Within margin'; otherwise 'Inconclusive'. The detectable differences are a
+  // property of the design (group sizes, reference group's proportion) and do not enter the reading.
+  function analyseRow(r, reps = 2000, margin = 0.10) {
     const nc = S.newcombe(r.xa, r.na, r.xb, r.nb), p = S.fisher(r.xa, r.na - r.xa, r.xb, r.nb - r.xb), pb = r.xb / r.nb;
     const up = S.mde(pb, r.na, r.nb, +1, 0.8, { reps, seed: 3 }), down = S.mde(pb, r.na, r.nb, -1, 0.8, { reps, seed: 3 });
     const width = nc.hi - nc.lo, mdeMin = Math.min(up === null ? 9 : up, down === null ? 9 : down);
-    let label; if (p < 0.05) label = 'Difference detected'; else if (width > 0.10 || mdeMin > 0.10) label = 'Inconclusive'; else label = 'Compatible with no important difference';
+    const withinMargin = nc.lo > -margin && nc.hi < margin;
+    const label = p < 0.05 ? 'Difference detected' : withinMargin ? 'Within margin' : 'Inconclusive';
     const nearCeiling = r.xa / r.na > 0.95 && pb > 0.95;
-    return { ...r, nc, p, up, down, label, width, nearCeiling };
+    return { ...r, nc, p, up, down, label, withinMargin, margin, width, mdeMin, nearCeiling };
   }
-  // out-of-sample check: calibrate sigma from the overall margins and each group's mean from its share above 300 colonies,
-  // then predict the number with any growth; log score against a constant model (Beta(96.5, 2.5) for every group)
+  // internal consistency check (not an independent test): calibrate sigma from the overall margins and each group's mean from its share above 300 colonies,
+  // then predict the number with any growth; descriptive log-score difference against a constant model (Beta(96.5, 2.5) for every group)
   function lvmCheck(D = 20000) {
     const r = S.rng(20261101), sig = new Float64Array(D), tt = L.T_TOP;
-    for (let i = 0; i < D; i++) { const pn = L.beta(2.5, 96.5, r), pt = L.beta(80.5, 18.5, r); sig[i] = tt / (L.inv(1 - pt) - L.inv(pn)); }
+    for (let i = 0; i < D; i++) { const p = L.dirichlet([2.5, 16.5, 80.5], r); sig[i] = tt / (L.inv(1 - p[2]) - L.inv(p[0])); }
     const lbeta = (a, b) => L.lgamma(a) + L.lgamma(b) - L.lgamma(a + b), rows = []; let lsL = 0, lsN = 0;
     for (const [nm, xh, n, xo] of LG) { const pred = new Int32Array(D); let pm = 0;
       for (let i = 0; i < D; i++) { const ph = L.beta(xh + .5, n - xh + .5, r), mg = tt - sig[i] * L.inv(1 - ph), prev = L.cdf(mg / sig[i]); let c = 0; for (let j = 0; j < n; j++) if (r() < prev) c++; pred[i] = c;
@@ -45,8 +52,12 @@
     const cal = L.calibrate(EX.none, EX.top, EX.N, 0, tTop, { draws: 20000, seed: 1 });
     const model = { mu, sigma, calMu: cal.mu, calSigma: cal.sigma, shares4: L.probs(mu, sigma, cuts), shares7: L.probs(mu, sigma, cutsExt),
       above7: 1 - L.cdf((7 - mu) / sigma), log10AM: L.log10ArithMean(mu, sigma), cuts, cutsExt };
+    // all four categories of the survey (2, 11, 5, 80): maximum-likelihood fit, goodness of fit, joint posterior
+    const f4 = L.fitCategories(EX.counts4, cuts), c4 = L.calibrateCounts(EX.counts4, cuts, { draws: 2000, seed: 2 });
+    model.fit4 = { mu: f4.mu, sigma: f4.sigma, expected: f4.expected, chi2: f4.chi2, df: f4.df, p: f4.p, calMu: c4.mu, calSigma: c4.sigma,
+      expectedTwo: L.probs(mu, sigma, cuts).map(v => v * EX.N), observed: EX.counts4 };
     say('Comparisons of the example survey…'); await tick();
-    const rows = []; for (const r of VLU) { rows.push({ ...analyseRow({ factor: r[0], ga: r[1], xa: r[2], na: r[3], gb: r[4], xb: r[5], nb: r[6] }), pub: { rd: r[7], lo: r[8], hi: r[9], p: r[10] } }); await tick(); }
+    const rows = []; for (const r of VLU) { rows.push({ ...analyseRow({ factor: r[0], ga: r[1], xa: r[2], na: r[3], gb: r[4], xb: r[5], nb: r[6] }, 2000, EX.margin), pub: { rd: r[7], lo: r[8], hi: r[9], p: r[10] } }); await tick(); }
     say('Power at the design of the example survey…'); await tick();
     const R0 = 40000, now = L.power({ ...cfg, n1: EX.n, n2: EX.n, delta: EX.d0, reps: R0, seed: 11 }), nowCI = {};
     for (const k of L.OUTCOMES) nowCI[k] = S.wilson(Math.round(now[k] * R0), R0);
@@ -58,11 +69,16 @@
     const cliff = CLIFF.map(c => { const toTie = v => L.cliffToShift(v, mu, sigma, cuts), [xa, na, xb, nb] = c.top;
       const mA = tTop - sigma * L.inv(1 - xa / na), mB = tTop - sigma * L.inv(1 - xb / nb);
       return { name: c.name, d: c.d, shiftTies: c.d.map(toTie), shiftNoTies: c.d.map(L.cliffToShiftNoTies), shiftFromTop: (mA - mB) / sigma }; });
-    say('Out-of-sample check…'); await tick(); const oos = lvmCheck();
+    const groups = GROUPS.map(gr => ({ ...gr, fit: L.fitShift(gr.ca, gr.cb, cuts), cliffCheck: S.cliffCounts(gr.cb, gr.ca).d, mwCheck: L.mwuCounts(gr.ca, gr.cb) }));
+    say('Power at the observed group sizes…'); await tick();
+    const alloc = EX.alloc.map((a, j) => ({ ...a, shift: cliff[a.cliff].shiftTies[0],
+      atHalf: L.power({ ...cfg, n1: a.n1, n2: a.n2, delta: EX.d0, reps: R0, seed: 21 + j }),
+      atPublished: L.power({ ...cfg, n1: a.n1, n2: a.n2, delta: cliff[a.cliff].shiftTies[0], reps: R0, seed: 31 + j }) }));
+    say('Internal consistency check…'); await tick(); const oos = lvmCheck();
     const precision = { four: L.precision(mu, sigma, cuts, EX.N), seven: L.precision(mu, sigma, cutsExt, EX.N), uncensored: L.precision(mu, sigma, null, EX.N) };
     say('Done');
-    return { version: '0.5.0', EX, model, rows, now, nowCI, nowLog, need, needLog, grid, cliff, oos, precision };
+    return { version: '0.6.0', EX, model, rows, now, nowCI, nowLog, need, needLog, grid, cliff, groups, alloc, oos, precision };
   }
-  const api = { VLU, LG, CLIFF, EX, analyseRow, lvmCheck, computeExhibits };
+  const api = { VLU, LG, GROUPS, CLIFF, EX, analyseRow, lvmCheck, computeExhibits };
   if (typeof module !== 'undefined') module.exports = api; else root.EXH = api;
 })(typeof window !== 'undefined' ? window : globalThis);

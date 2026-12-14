@@ -12,12 +12,12 @@
 <text x="50" y="520" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">Group differences sit above</text>
 <text x="50" y="552" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">the top category</text>
 <text x="500" y="58" font-size="34" font-weight="700" fill="#130A0B" text-anchor="start">Power at 49 per group</text>
-<text x="500" y="98" font-size="26" font-weight="400" fill="#130A0B" text-anchor="start">Shift of 0.5 SD (about 1 log10)</text>
-<text x="500" y="150" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">Yes/no: any growth</text>
+<text x="500" y="98" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">Two equal groups, about 1 log10 apart</text>
+<text x="500" y="150" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">Positive vs negative</text>
 <rect x="500" y="162" width="330" height="36" fill="#F2EEE6"/>
 <rect x="500" y="162" width="4.0" height="36" fill="#130A0B"/>
 <text x="846" y="192" font-size="30" font-weight="700" fill="#130A0B" text-anchor="start">0.5%</text>
-<text x="500" y="252" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">Yes/no: above 300</text>
+<text x="500" y="252" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">Top category vs the rest</text>
 <rect x="500" y="264" width="330" height="36" fill="#F2EEE6"/>
 <rect x="500" y="264" width="96.9" height="36" fill="#3A93AF"/>
 <text x="846" y="294" font-size="30" font-weight="700" fill="#130A0B" text-anchor="start">29%</text>
@@ -36,19 +36,19 @@
 <line x1="764.0" x2="764.0" y1="128" y2="625" stroke="#130A0B" stroke-width="2.5" stroke-dasharray="3 6"/>
 <text x="764.0" y="655" font-size="22" font-weight="400" fill="#130A0B" text-anchor="middle">80% power</text>
 <text x="1010" y="58" font-size="34" font-weight="700" fill="#130A0B" text-anchor="start">Exposure input</text>
-<text x="1010" y="98" font-size="22" font-weight="400" fill="#130A0B" text-anchor="start">Uncertainty in the mean density, 98 samples</text>
+<text x="1010" y="98" font-size="22" font-weight="400" fill="#130A0B" text-anchor="start">If the normal model holds, 98 samples</text>
 <rect x="1010" y="128" width="440" height="108" rx="12" fill="#fff" stroke="#125069" stroke-width="3"/>
 <text x="1032" y="172" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">4 categories</text>
 <text x="1032" y="218" font-size="38" font-weight="700" fill="#125069" text-anchor="start">SE 3.1 log10</text>
 <rect x="1010" y="256" width="440" height="108" rx="12" fill="#fff" stroke="#9E7A38" stroke-width="3"/>
 <text x="1032" y="300" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">+ 3 dilution categories</text>
 <text x="1032" y="346" font-size="38" font-weight="700" fill="#9E7A38" text-anchor="start">SE 1.1 log10</text>
-<text x="1010" y="404" font-size="22" font-weight="400" fill="#130A0B" text-anchor="start">log10 arithmetic mean, which</text>
-<text x="1010" y="432" font-size="22" font-weight="400" fill="#130A0B" text-anchor="start">drives risk at low doses</text>
+<text x="1010" y="404" font-size="22" font-weight="400" fill="#130A0B" text-anchor="start">SE of the log10 arithmetic-mean density;</text>
+<text x="1010" y="432" font-size="22" font-weight="400" fill="#130A0B" text-anchor="start">the unseen tail shape still matters</text>
 <rect x="1010" y="470" width="440" height="150" rx="12" fill="#fff" stroke="#130A0B" stroke-width="3"/>
 <text x="1032" y="515" font-size="24" font-weight="700" fill="#130A0B" text-anchor="start">FomiteLab: open, in the browser</text>
 <text x="1032" y="556" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">Plan: sample size by outcome</text>
 <text x="1032" y="592" font-size="24" font-weight="400" fill="#130A0B" text-anchor="start">Interpret: what a design could detect</text>
 <rect x="0" y="690" width="1500" height="110" fill="#9E7A38"/>
-<text x="750" y="757" font-size="31" font-weight="700" fill="#fff" text-anchor="middle">Analyse categories, count beyond the top category, report what the design could detect</text>
+<text x="750" y="757" font-size="31" font-weight="700" fill="#fff" text-anchor="middle">Analyse the categories, count beyond the top one, judge results against a stated margin</text>
 </svg>

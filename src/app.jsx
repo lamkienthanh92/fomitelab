@@ -1,6 +1,6 @@
 const { useState, useMemo, useEffect } = React;
 const S = window.FS, L = window.LVM, E = window.EXH;
-const VERSION = 'v0.5';
+const VERSION = 'v0.6';
 const pc = v => (v * 100).toFixed(0) + '%';
 const pc1 = v => (v * 100).toFixed(1) + '%';
 const pp = (v, d = 1) => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(d);
@@ -24,8 +24,29 @@ function catNames(cuts) { const b = cuts.map(t => nice(Math.pow(10, t))); const 
 function readCuts(custom, cuts, extra) { const c1 = custom ? Array.from(new Set(parseNums(cuts))).sort((a, b) => a - b) : L.CUTS4.slice(), ex = custom ? parseNums(extra) : L.EXTRA.slice();
   return { c1, cExt: L.union(c1, ex) }; }
 
+/* ---------- interface artwork: decorative only, hidden by ?noart (the paper's screenshots are exported that way) ---------- */
+const ART = window.ART || {};
+if (/[?&]noart\b/.test(location.search)) document.documentElement.classList.add('noart');
+function Ico({ n, s = 28, c = '' }) { return ART[n] ? <img className={'ico' + (c ? ' ' + c : '')} src={ART[n]} width={s} height={s} alt="" aria-hidden="true" decoding="async" draggable="false" /> : null; }
+function Ill({ n, w = 240, c = '' }) { return ART[n] ? <img className={'ill' + (c ? ' ' + c : '')} src={ART[n]} width={w} alt="" aria-hidden="true" decoding="async" draggable="false" /> : null; }
+const Sum = ({ i, children }) => <summary><Ico n={i} s={26} c="sum-ico" />{children}</summary>;
+const StepH = ({ i, k, children }) => <h2><span className="sn-wrap"><Ico n={i} s={40} />{k ? <span className="sn">{k}</span> : null}</span>{children}</h2>;
+const H3 = ({ i, children }) => <h3 className="h-ico"><Ico n={i} s={30} />{children}</h3>;
+const OUT_ICO = { binary: 'outcome-binary', binaryTop: 'outcome-top', ordinal: 'outcome-ordinal', extended: 'outcome-extended', continuous: 'outcome-continuous' };
+const READ_ICO = { 'Difference detected': 'reading-detected', 'Within margin': 'reading-within', 'Inconclusive': 'reading-inconclusive' };
+function ErrNote({ children }) { return <div className="err-row"><Ill n="ill-error" w={96} c="err-ill" /><p className="err">{children}</p></div>; }
+function Intro() {
+  const [show, setShow] = useState(() => { try { return localStorage.getItem('fomitelab-intro') !== 'hidden'; } catch (e) { return true; } });
+  if (!show || !ART['ill-start']) return null;
+  const hide = () => { setShow(false); try { localStorage.setItem('fomitelab-intro', 'hidden'); } catch (e) { /* storage unavailable */ } };
+  return (<div className="intro" role="note"><Ill n="ill-start" w={132} />
+    <div><p className="intro-h">Nearly every swab positive? Then a yes/no comparison has little power.</p>
+      <p>FomiteLab works out how many samples you need when you analyse the colony-count categories you already record, and reads your comparisons against a difference that matters. The example below uses the 98 water bottles of Le et al. (2026).</p></div>
+    <button className="x" onClick={hide} aria-label="Hide this introduction">×</button></div>);
+}
+
 /* ---------- figures (colours plus marker, dash and hatch redundancy) ---------- */
-function LatentPanel({ mu, sigma, cuts, y0, h, X, xmin, xmax, letter, pats }) {
+function LatentPanel({ mu, sigma, cuts, y0, h, X, xmin, xmax, letter, pats, obs }) {
   const names = catNames(cuts), edges = [xmin, ...cuts, xmax];
   const f = x => Math.exp(-((x - mu) ** 2) / (2 * sigma * sigma)), base = y0 + h, Y = v => base - v * h;
   const regions = names.map((nm, i) => { const a = Math.max(edges[i], xmin), b = Math.min(edges[i + 1], xmax); let d = `M${X(a)} ${base}`; for (let x = a; x <= b + 1e-9; x += 0.05) d += `L${X(Math.min(x, b))} ${Y(f(Math.min(x, b)))}`; d += `L${X(b)} ${base}Z`;
@@ -35,8 +56,10 @@ function LatentPanel({ mu, sigma, cuts, y0, h, X, xmin, xmax, letter, pats }) {
     <g>
       {regions.map(r => <path key={r.i} d={r.d} fill={`url(#${pats[r.i % pats.length]})`} stroke="var(--ink)" strokeWidth="1" />)}
       {cuts.map((c, i) => <line key={i} x1={X(c)} x2={X(c)} y1={y0 - 4} y2={base} stroke="var(--ink)" strokeDasharray="3 3" strokeWidth="0.8" />)}
-      {regions.map(r => { const off = (r.w < 60 ? (r.i % 2) * 26 : 0); const x = Math.max(Math.min(r.mid, X(xmax) - 28), X(xmin) + 28);
-        return (<g key={'t' + r.i}><text x={x} y={y0 - 26 - off} textAnchor="middle" className="tick">{r.nm}</text><text x={x} y={y0 - 12 - off} textAnchor="middle" className="tick" style={{ fontWeight: 700 }}>{r.share < 0.0005 ? '< 0.1%' : (r.share * 100).toFixed(1) + '%'}</text></g>); })}
+      {regions.map(r => { const off = obs ? (r.w < 60 ? 44 : 0) : (r.w < 60 ? (r.i % 2) * 26 : 0); const x = Math.max(Math.min(r.mid, X(xmax) - 28), X(xmin) + 28);
+        const fit = r.share < 0.0005 ? '< 0.1%' : (r.share * 100).toFixed(1) + '%', o = obs ? obs[r.i] : null, dy = o === null || o === undefined ? 0 : 14;
+        return (<g key={'t' + r.i}><text x={x} y={y0 - 26 - dy - off} textAnchor="middle" className="tick">{r.nm}</text><text x={x} y={y0 - 12 - dy - off} textAnchor="middle" className="tick" style={{ fontWeight: 700 }}>{o === null || o === undefined ? fit : 'fit ' + fit}</text>
+          {dy ? <text x={x} y={y0 - 12 - off} textAnchor="middle" className="tick">obs. {(o * 100).toFixed(1)}%</text> : null}</g>); })}
       <text x={X(xmin) - 4} y={y0 - 28} className="lbl" style={{ fontWeight: 700, fontSize: 15 }}>{letter}</text>
     </g>
   );
@@ -54,13 +77,13 @@ function PatDefs() {
     <pattern id="ps" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--c4)" strokeWidth="2.3" /></pattern>
   </defs>);
 }
-function LatentFigure({ mu, sigma, cuts, cutsExt, mark }) {
+function LatentFigure({ mu, sigma, cuts, cutsExt, mark, obs }) {
   const W = 720, L0 = 34, R = 20, xmin = Math.min(-3, Math.floor(cuts[0] - 1)), xmax = Math.max(cutsExt[cutsExt.length - 1] + 1, Math.ceil(mu + 3 * sigma)), X = v => L0 + (v - xmin) / (xmax - xmin) * (W - L0 - R);
-  const h = 92, pA = 70, pB = pA + h + 92, H = pB + h + 50, ticks = []; for (let t = Math.ceil(xmin / 2) * 2; t <= xmax; t += 2) ticks.push(t);
+  const h = 92, pA = obs ? 128 : 70, pB = pA + h + 92, H = pB + h + 50, ticks = []; for (let t = Math.ceil(xmin / 2) * 2; t <= xmax; t += 2) ticks.push(t);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label="Underlying contamination load and how counting categories slice it">
       <PatDefs />
-      <LatentPanel mu={mu} sigma={sigma} cuts={cuts} y0={pA} h={h} X={X} xmin={xmin} xmax={xmax} letter="A" pats={['pw', 'pd', 'ph', 'pf']} />
+      <LatentPanel mu={mu} sigma={sigma} cuts={cuts} y0={pA} h={h} X={X} xmin={xmin} xmax={xmax} letter="A" pats={['pw', 'pd', 'ph', 'pf']} obs={obs} />
       <LatentPanel mu={mu} sigma={sigma} cuts={cutsExt} y0={pB} h={h} X={X} xmin={xmin} xmax={xmax} letter="B" pats={['pw', 'pd', 'ph', 'pf', 'pb', 'px', 'ps']} />
       {mark !== undefined && <g><line x1={X(mark)} x2={X(mark)} y1={pB + 8} y2={pB + h} stroke="var(--ink)" strokeDasharray="1 3" strokeWidth="1.6" /><text x={X(mark) + 5} y={pB + h - 6} className="tick">10⁷ colonies</text></g>}
       <line x1={X(xmin)} x2={X(xmax)} y1={pB + h} y2={pB + h} stroke="var(--ink)" />
@@ -155,14 +178,12 @@ function useCalibration({ mode, pNone, pTop, countsTxt, custom, cuts, extra }) {
     return { mu: m.mu, sigma: m.sigma, c1, cExt, pNone: pNone / 100, pTop: pTop / 100 };
   }, [mode, pNone, pTop, countsTxt, custom, cuts, extra]);
 }
-// plausible calibrations: Beta posteriors of the two proportions (pilot size N), or a parametric bootstrap of the category fit
+// plausible calibrations from the joint posterior: Dirichlet(0.5, ...) on the category counts (all categories when they were
+// entered; otherwise no growth, the intermediate categories combined and the top category, for a pilot of N samples)
 function calDraws(cal, N, K = 60, seed = 77) {
-  const r = S.rng(seed), out = [];
-  if (cal.fit) { const p = L.probs(cal.mu, cal.sigma, cal.c1);
-    for (let i = 0; i < K; i++) { const k = new Array(p.length).fill(0); for (let j = 0; j < cal.fit.N; j++) { let u = r(), c = 0; while (c < p.length - 1 && u >= p[c]) { u -= p[c]; c++; } k[c]++; }
-      const f = L.fitCategories(k, cal.c1); if (Number.isFinite(f.mu) && f.sigma > 0) out.push({ mu: f.mu, sigma: f.sigma }); } return out; }
-  const xn = Math.max(0.5, cal.pNone * N), xt = cal.pTop * N;
-  for (let i = 0; i < K; i++) { const pn = L.beta(xn + .5, N - xn + .5, r), pt = L.beta(xt + .5, N - xt + .5, r), m = L.calibrate2(pn, pt, cal.c1[0], cal.c1[cal.c1.length - 1]); if (m.sigma > 0 && Number.isFinite(m.mu)) out.push(m); }
+  const d = cal.fit ? L.calibrateCounts(cal.counts, cal.c1, { draws: K, seed })
+    : L.calibrate(cal.pNone * N, cal.pTop * N, N, cal.c1[0], cal.c1[cal.c1.length - 1], { draws: K, seed });
+  const out = []; for (let i = 0; i < d.sigDraws.length; i++) if (d.sigDraws[i] > 0 && Number.isFinite(d.muDraws[i])) out.push({ mu: d.muDraws[i], sigma: d.sigDraws[i] });
   return out;
 }
 function LatentPreview({ cal }) {
@@ -179,7 +200,7 @@ function CliffConverter({ cal, onUse }) {
   const v = parseNums([d, lo, hi].join(' ')), ok = v.length === 3 || v.length === 1;
   const conv = x => L.cliffToShift(x, cal.mu, cal.sigma, cal.c1), show = s => !Number.isFinite(s) ? (s > 0 ? 'beyond the range' : 'below the range') : sg(s);
   const tie = ok ? v.map(conv) : null, naive = ok ? v.map(L.cliffToShiftNoTies) : null;
-  return (<details className="card"><summary>Convert a published Cliff’s delta into a shift</summary>
+  return (<details className="card"><Sum i="delta-to-shift">Convert a published Cliff’s delta into a shift</Sum>
     <p className="hint">Cliff’s delta computed on a few ordered categories is diluted by ties. The conversion below accounts for the ties implied by your calibration and categories; the usual formula √2·Φ⁻¹((d + 1)/2) does not.</p>
     <div className="fields"><label>Cliff’s delta<input type="text" value={d} onChange={e => setD(e.target.value)} /></label><label><span>Lower 95% limit <span className="opt">(optional)</span></span><input type="text" value={lo} onChange={e => setLo(e.target.value)} /></label><label><span>Upper 95% limit <span className="opt">(optional)</span></span><input type="text" value={hi} onChange={e => setHi(e.target.value)} /></label></div>
     {tie && <><p>Shift in the latent load: <strong>{show(tie[0])} SD</strong>{Number.isFinite(tie[0]) ? <> = {sg(tie[0] * cal.sigma)} log10</> : null}{tie.length === 3 ? <> (95% CI {show(tie[1])} to {show(tie[2])} SD)</> : null}. Ignoring ties gives {sg(naive[0])} SD{naive.length === 3 ? <> ({sg(naive[1])} to {sg(naive[2])})</> : null}.</p>
@@ -189,7 +210,7 @@ function CliffConverter({ cal, onUse }) {
 function PrecisionCard({ cal, N }) {
   if (!cal || cal.err) return null;
   const rows = [['Your categories', L.precision(cal.mu, cal.sigma, cal.c1, N)], ['Extended categories', L.precision(cal.mu, cal.sigma, cal.cExt, N)], ['Uncensored log count', L.precision(cal.mu, cal.sigma, null, N)]];
-  return (<details className="fold"><summary>What the counting scheme means for an exposure assessment ({N} samples)</summary>
+  return (<details className="fold"><Sum i="exposure">What the counting scheme means for an exposure assessment ({N} samples)</Sum>
     <p className="hint">Large-sample precision of the density input under the latent model. The arithmetic mean, 10^(mean + ln10·SD²/2), drives risk at low doses and depends on the unobserved upper tail; under this calibration it is 10^{L.log10ArithMean(cal.mu, cal.sigma).toFixed(1)} colonies per sample, so check that this is plausible for your sampling method.</p>
     <div className="scroll"><table><thead><tr><th>Counting scheme</th><th>95% fold range of the geometric mean</th><th>SE of the SD (log10)</th><th>SE of the 95th percentile (log10)</th><th>SE of log10 arithmetic mean</th></tr></thead>
       <tbody>{rows.map(([nm, p]) => <tr key={nm}><td><strong>{nm}</strong></td><td className="num">{fold(p.foldGM)}</td><td className="num">{p.seSigma.toFixed(2)}</td><td className="num">{p.seP95.toFixed(2)}</td><td className="num">{p.seAM.toFixed(2)}</td></tr>)}</tbody></table></div>
@@ -208,10 +229,10 @@ function PowerBars({ out }) {
   const T = out.target;
   return (<div>
     <div className="bars" role="table" aria-label="Power and required sample size by outcome">
-      <div className="bars-head" role="row"><span role="columnheader">Outcome</span><span role="columnheader">Power at {out.n} per group</span><span role="columnheader" className="r">Per group for {T}%</span></div>
+      <div className="bars-head" role="row"><span role="columnheader">Outcome</span><span role="columnheader">Power at {out.ratio === 1 ? out.n + ' per group' : out.n + ' and ' + out.nB}</span><span role="columnheader" className="r">{out.ratio === 1 ? 'Per group' : 'Group A'} for {T}%</span></div>
       {OUT.map(([k, nm]) => { const v = out.now[k]; return (
         <div className="bar-row" role="row" key={k}>
-          <div className="bar-name" role="cell"><strong>{nm}</strong><span>{SUB[k]}</span></div>
+          <div className="bar-name" role="cell"><Ico n={OUT_ICO[k]} s={36} c="out-ico" /><div><strong>{nm}</strong><span>{SUB[k]}</span></div></div>
           <div className="bar-cell" role="cell"><div className="track">
             <div className={'fill' + (k === 'continuous' ? ' hatch' : '')} style={{ width: Math.min(100, v * 100) + '%', background: BAR[k] }} />
             {out.range && <div className="whisker" style={{ left: out.range.lo[k] * 100 + '%', width: Math.max(0.4, (out.range.hi[k] - out.range.lo[k]) * 100) + '%' }} />}
@@ -227,7 +248,7 @@ function PowerBars({ out }) {
 function Plan() {
   const [mode, setMode] = useState('two'), [pNone, setPNone] = useState(2), [pTop, setPTop] = useState(81.6), [pilot, setPilot] = useState('98'), [countsTxt, setCountsTxt] = useState('');
   const [custom, setCustom] = useState(false), [cuts, setCuts] = useState('0, 2, 2.4778'), [extra, setExtra] = useState('3.4772, 4.4771, 5.4771');
-  const [n, setN] = useState(49), [eff, setEff] = useState('sd:0.5'), [effC, setEffC] = useState(0.4), [effU, setEffU] = useState('sd'), [target, setTarget] = useState(80), [pick, setPick] = useState('extended');
+  const [n, setN] = useState(49), [n2t, setN2t] = useState(''), [eff, setEff] = useState('sd:0.5'), [effC, setEffC] = useState(0.4), [effU, setEffU] = useState('sd'), [target, setTarget] = useState(80), [pick, setPick] = useState('extended');
   const [out, setOut] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const cal = useCalibration({ mode, pNone, pTop, countsTxt, custom, cuts, extra });
   const effect = () => { if (eff === 'custom') return { unit: effU, v: effC }; const [u, v] = eff.split(':'); return { unit: u, v: Number(v) }; };
@@ -235,17 +256,18 @@ function Plan() {
     setErr(''); if (cal.err) { setErr(cal.err); return; }
     const ef = effect(); if (!(ef.v > 0 && n >= 5 && target >= 50 && target <= 99)) { setErr('Check n (≥ 5), the difference to detect (> 0) and target power (50–99%).'); return; }
     setBusy(true); await tick();
+    const nB = Number(n2t) >= 2 ? Math.round(Number(n2t)) : n, ratio = nB / n;
     const { mu, sigma, c1, cExt } = cal, delta = ef.unit === 'sd' ? ef.v : ef.v / sigma, cfg = { mu, sigma, cutsOrd: c1, cutsExt: cExt }, T = target / 100;
-    const now = L.power({ ...cfg, n1: n, n2: n, delta, reps: 4000, seed: 11 }); await tick();
+    const now = L.power({ ...cfg, n1: n, n2: nB, delta, reps: 4000, seed: 11 }); await tick();
     const N0 = Number(pilot) > 9 ? Number(pilot) : 0; let range = null;
     if (cal.fit || N0) { const draws = calDraws(cal, N0 || 98), P = { binary: [], binaryTop: [], ordinal: [], extended: [], continuous: [] }; let win = 0;
-      for (let i = 0; i < draws.length; i++) { const dl = ef.unit === 'sd' ? ef.v : ef.v / draws[i].sigma, p = L.power({ ...cfg, mu: draws[i].mu, sigma: draws[i].sigma, n1: n, n2: n, delta: dl, reps: 400, seed: 60 + i });
+      for (let i = 0; i < draws.length; i++) { const dl = ef.unit === 'sd' ? ef.v : ef.v / draws[i].sigma, p = L.power({ ...cfg, mu: draws[i].mu, sigma: draws[i].sigma, n1: n, n2: nB, delta: dl, reps: 400, seed: 60 + i });
         for (const [k] of OUT) P[k].push(p[k]); if (p.extended > p.ordinal) win++; if (i % 10 === 9) await tick(); }
       range = { lo: {}, hi: {}, win, K: draws.length }; for (const [k] of OUT) { range.lo[k] = L.pct(P[k], 0.025); range.hi[k] = L.pct(P[k], 0.975); } }
-    await tick(); const rq = L.requiredN(cfg, delta, T, { reps: 800, bisectReps: 800 }); await tick();
+    await tick(); const rq = L.requiredN(cfg, delta, T, { reps: 800, bisectReps: 800, ratio }); await tick();
     const qg = [0.3, 0.5, 0.8, 0.9, 0.95, 0.98], ceil = {}; for (const [k] of OUT) ceil[k] = [];
-    for (const q of qg) { const p = L.power({ ...cfg, mu: c1[0] + sigma * L.inv(q), n1: n, n2: n, delta, reps: 500, seed: 31 }); for (const [k] of OUT) ceil[k].push({ x: q * 100, y: p[k] * 100 }); await tick(); }
-    setOut({ now, range, pw: rq.grid, need: rq.need, ceil, qg, mu, sigma, tTop: c1[c1.length - 1], n, delta, log10: delta * sigma, target, pNone: cal.pNone, pTop: cal.pTop, fit: !!cal.fit, nbins: [c1.length + 1, cExt.length + 1] });
+    for (const q of qg) { const p = L.power({ ...cfg, mu: c1[0] + sigma * L.inv(q), n1: n, n2: nB, delta, reps: 500, seed: 31 }); for (const [k] of OUT) ceil[k].push({ x: q * 100, y: p[k] * 100 }); await tick(); }
+    setOut({ now, range, pw: rq.grid, need: rq.need, ceil, qg, mu, sigma, tTop: c1[c1.length - 1], n, nB, ratio, delta, log10: delta * sigma, target, pNone: cal.pNone, pTop: cal.pTop, fit: !!cal.fit, nbins: [c1.length + 1, cExt.length + 1] });
     setBusy(false);
   };
   useEffect(() => { run(); }, []);
@@ -254,21 +276,22 @@ function Plan() {
     const k = pick, nk = out.need[k], tt = TEST[k].replace('{k}', k === 'extended' ? out.nbins[1] : out.nbins[0]);
     const others = OUT.filter(([q]) => q !== k).map(([q]) => `${NAME[q]} (${out.need[q] === null ? 'more than 800' : 'about ' + out.need[q]})`).join('; ');
     const calib = out.fit ? `fitted by maximum likelihood to pilot counts in every category` : `calibrated to an expected ${(out.pNone * 100).toFixed(1)}% of samples with no growth and ${(out.pTop * 100).toFixed(1)}% above ${cnt(out.tTop).toLocaleString('en-US')} colonies`;
-    return `Sample size was estimated by Monte Carlo simulation under a latent-variable measurement model in which each sample’s log10 colony load is normally distributed (mean ${out.mu.toFixed(2)}, SD ${out.sigma.toFixed(2)}) and is observed through the counting categories used; the model was ${calib}. To detect a difference of ${out.log10.toFixed(2)} log10 (${out.delta.toFixed(2)} SD of the latent load) between two groups with ${out.target}% power at a two-sided α of 0.05 using ${tt}, ${nk === null ? 'more than 800' : 'about ' + nk} samples per group are required${nk === null ? '' : ' (' + 2 * nk + ' in total)'}. For comparison, the corresponding per-group requirements are: ${others}. These figures assume a normal latent load and independent samples; clustering of samples would increase them. Calculations used FomiteLab ${VERSION}.`;
+    return `Sample size was estimated by Monte Carlo simulation under a latent-variable measurement model in which each sample’s log10 colony load is normally distributed (mean ${out.mu.toFixed(2)}, SD ${out.sigma.toFixed(2)}) and is observed through the counting categories used; the model was ${calib}. To detect a difference of ${out.log10.toFixed(2)} log10 (${out.delta.toFixed(2)} SD of the latent load) between two groups with ${out.target}% power at a two-sided α of 0.05 using ${tt}, ${nk === null ? 'more than 800' : 'about ' + nk} samples ${out.ratio === 1 ? 'per group are required' : 'in group A are required, with group B in the ratio ' + out.ratio.toFixed(2) + ' to 1'}${nk === null ? '' : ' (' + (nk + Math.round(nk * out.ratio)) + ' in total)'}. For comparison, the corresponding per-group requirements are: ${others}. These figures assume a normal latent load and independent samples; clustering of samples would increase them. Calculations used FomiteLab ${VERSION}.`;
   }, [out, pick]);
   const verdict = useMemo(() => {
-    if (!out) return null; const T = out.target / 100, v = out.now;
-    if (v.ordinal >= T) return { ok: true, head: `Adequate: ${out.n} per group should detect this difference with ${pc(v.ordinal)} power if your categories are compared as ordered categories.`, body: v.binary < T ? `Do not reduce them to yes/no: power would be ${pc(v.binary)} for any growth and ${pc(v.binaryTop)} for the top category.` : 'Your current counting scheme is enough at this sample size.' };
-    if (Math.max(v.extended, v.continuous) >= T) return { ok: false, head: `Not adequate with your current categories at ${out.n} per group (power ${pc(v.ordinal)} as ordered categories, ${pc(v.binary)} as yes/no).`, body: `Power reaches ${pc(v.extended)} if you add the extended categories (dilution counts) and ${pc(v.continuous)} for an uncensored count.` };
+    if (!out) return null; const T = out.target / 100, v = out.now, grp = out.ratio === 1 ? `${out.n} per group` : `${out.n} and ${out.nB} samples`;
+    if (v.ordinal >= T) return { ok: true, head: `Adequate: ${grp} should detect this difference with ${pc(v.ordinal)} power if your categories are compared as ordered categories.`, body: v.binary < T ? `Do not reduce them to yes/no: power would be ${pc(v.binary)} for any growth and ${pc(v.binaryTop)} for the top category.` : 'Your current counting scheme is enough at this sample size.' };
+    if (Math.max(v.extended, v.continuous) >= T) return { ok: false, head: `Not adequate with your current categories at ${grp} (power ${pc(v.ordinal)} as ordered categories, ${pc(v.binary)} as yes/no).`, body: `Power reaches ${pc(v.extended)} if you add the extended categories (dilution counts) and ${pc(v.continuous)} for an uncensored count.` };
     const nd = k => out.need[k] === null ? 'more than 800' : 'about ' + out.need[k];
-    return { ok: false, head: `Not adequate at ${out.n} per group (power ${pc(v.ordinal)} with your categories as ordered categories, ${pc(v.extended)} with extended categories).`, body: out.need.extended === null && out.need.ordinal === null ? 'No practical outcome reaches the target below 800 per group; consider a larger difference to detect.' : `For ${out.target}% power you would need ${nd('ordinal')} per group with your categories, or ${nd('extended')} with the extended categories (${nd('continuous')} for an uncensored count; ${nd('binary')} for a yes/no outcome).` };
+    return { ok: false, head: `Not adequate at ${grp} (power ${pc(v.ordinal)} with your categories as ordered categories, ${pc(v.extended)} with extended categories).`, body: out.need.extended === null && out.need.ordinal === null ? 'No practical outcome reaches the target below 800 per group; consider a larger difference to detect.' : `For ${out.target}% power you would need ${nd('ordinal')} per group with your categories, or ${nd('extended')} with the extended categories (${nd('continuous')} for an uncensored count; ${nd('binary')} for a yes/no outcome).` };
   }, [out]);
   const useShift = s => { setEff('custom'); setEffU('sd'); setEffC(Number(s.toFixed(2))); };
-  return (
+  return (<>
+    <Intro />
     <div className="bench">
       <aside className="inputs" id="plan-inputs" aria-label="Study inputs">
         <section className="step" id="plan-step1">
-          <h2><span className="sn">1</span>What will your counts look like?</h2>
+          <StepH i="counts-look" k="1">What will your counts look like?</StepH>
           <div className="seg2" role="radiogroup" aria-label="Calibration"><button className={mode === 'two' ? 'on' : ''} onClick={() => setMode('two')}>Two percentages</button><button className={mode === 'counts' ? 'on' : ''} onClick={() => setMode('counts')}>Counts per category</button></div>
           {mode === 'two' ? (<><div className="fields">
               <label>% with no growth<input type="number" min="0" max="99" step="0.5" value={pNone} onChange={e => setPNone(Number(e.target.value))} /></label>
@@ -278,7 +301,8 @@ function Plan() {
             <p className="hint">From a pilot, a published study or your best guess. Prefilled with Le et al. (2026): 2.0% no growth, 81.6% above 300 colonies, 98 bottles.</p></>) : (<>
             <div className="fields"><label>Samples in each category, lowest first<input type="text" value={countsTxt} onChange={e => setCountsTxt(e.target.value)} placeholder="e.g. 2, 11, 5, 80" /></label></div>
             <FitReport cal={cal} /></>)}
-          <details className="card"><summary>Category bounds</summary>
+          <details className="card"><Sum i="category-bounds">Category bounds</Sum>
+            <Ill n="ill-dilution" w={210} c="card-ill" />
             <p className="hint">Standard: no growth, 1–100, 101–300, &gt; 300 colonies. Extended: adds &gt; 3,000, &gt; 30,000 and &gt; 300,000 (tenfold dilutions).</p>
             <label className="inl"><input type="checkbox" checked={custom} onChange={e => setCustom(e.target.checked)} /> Use different bounds</label>
             {custom && (<><div className="fields"><label>Lower bounds, log10 colonies<input type="text" value={cuts} onChange={e => setCuts(e.target.value)} /></label><label>Extra bounds (above or below)<input type="text" value={extra} onChange={e => setExtra(e.target.value)} /></label></div>
@@ -286,9 +310,10 @@ function Plan() {
           </details>
         </section>
         <section className="step" id="plan-step2">
-          <h2><span className="sn">2</span>What difference matters?</h2>
+          <StepH i="difference-matters" k="2">What difference matters?</StepH>
           <div className="fields">
-            <label>Samples per group<input type="number" min="5" value={n} onChange={e => setN(Number(e.target.value) || 5)} /></label>
+            <label>{n2t ? 'Samples in group A' : 'Samples per group'}<input type="number" min="5" value={n} onChange={e => setN(Number(e.target.value) || 5)} /></label>
+            <label><span>Group B, if different <span className="opt">(optional)</span></span><input type="number" min="2" value={n2t} placeholder="same as A" onChange={e => setN2t(e.target.value)} /></label>
             <label>Target power (%)<input type="number" min="50" max="99" value={target} onChange={e => setTarget(Number(e.target.value))} /></label>
           </div>
           <div className="fields">
@@ -300,29 +325,30 @@ function Plan() {
           <CliffConverter cal={cal} onUse={useShift} />
         </section>
         <button className="primary wide" onClick={run} disabled={busy}>{busy ? 'Calculating…' : 'Calculate'}</button>
-        {err && <p className="err">{err}</p>}
+        {err && <ErrNote>{err}</ErrNote>}
       </aside>
       <section className={'results' + (busy ? ' busy' : '')} id="plan-result" aria-live="polite">
         {!out ? <p className="empty">Calculating the example…</p> : (<>
           <div id="plan-summary">
-            <div className={'verdict ' + (verdict.ok ? 'ok' : 'no')}><div className="vh">{verdict.head}</div><div className="vb">{verdict.body}</div></div>
+            <div className={'verdict ' + (verdict.ok ? 'ok' : 'no')}><Ico n={verdict.ok ? 'checks-passed' : 'warning'} s={44} c="v-ico" /><div><div className="vh">{verdict.head}</div><div className="vb">{verdict.body}</div></div></div>
             <PowerBars out={out} />
             {out.range && <p className="hint">Ranges: middle 95% over {out.range.K} plausible calibrations {out.fit ? '(parametric bootstrap of the category fit)' : `given a pilot of ${pilot}`}. The extended categories beat your categories in {out.range.win} of {out.range.K}. They are wide because the calibration pins down the SD only loosely.</p>}
-            <h3>Copy into your protocol</h3>
+            <H3 i="write-protocol">Copy into your protocol</H3>
             <label className="inl">Outcome to describe <select value={pick} onChange={e => setPick(e.target.value)}>{OUT.map(([k, nm]) => <option key={k} value={k}>{nm}</option>)}</select></label>
             <div className="copy"><textarea readOnly rows={9} value={para} onFocus={e => e.target.select()} aria-label="Sample size paragraph" /></div>
           </div>
-          <h3>Power by sample size</h3>
+          <H3 i="power-curve">Power by sample size</H3>
           <LinePlot series={OUT.map(([k, nm]) => ({ name: nm, pts: L.GRID.map(g => ({ x: g, y: out.pw[g][k] * 100 })) }))} xs={[10, 20, 40, 80, 150, 300, 800]} logX xLabel="Samples per group (log scale)" yLabel="Power (%)" refY={out.target} vline={out.n} />
-          <details className="fold"><summary>How your counting scheme slices the underlying load</summary><LatentPreview cal={cal} /></details>
-          <details className="fold"><summary>Why a yes/no outcome fails when nearly everything is contaminated</summary>
+          <details className="fold"><Sum i="latent-load">How your counting scheme slices the underlying load</Sum><LatentPreview cal={cal} /></details>
+          <details className="fold"><Sum i="ceiling">Why a yes/no outcome fails when nearly everything is contaminated</Sum>
+            <div className="explain"><Ill n="ill-saturation" w={220} c="explain-ill" /><p className="hint">When almost every sample grows something, a yes/no outcome puts nearly all samples in the same box, however contaminated they are. Ordered categories and counts still tell a heavily contaminated sample from a lightly contaminated one.</p></div>
             <LinePlot series={OUT.map(([k, nm]) => ({ name: nm, pts: out.ceil[k] }))} xs={out.qg.map(q => q * 100)} xLabel="Baseline % of samples with any growth" yLabel="Power (%)" />
             <p className="hint">Same difference and sample size, changing only how contaminated the baseline is (SD fixed at {out.sigma.toFixed(2)} log10). As the baseline approaches 100%, a yes/no outcome loses almost all its information; ordered categories and counts keep most of it.</p></details>
           <PrecisionCard cal={cal} N={2 * out.n} />
         </>)}
       </section>
     </div>
-  );
+  </>);
 }
 
 /* ---------- Interpret results ---------- */
@@ -345,25 +371,27 @@ function OrdinalCompare() {
     if (A.length !== c1.length + 1 || B.length !== c1.length + 1) return { err: `Enter ${c1.length + 1} counts for each group, lowest category first.` };
     if (A.some(v => v < 0) || B.some(v => v < 0) || A.reduce((s, x) => s + x, 0) < 2 || B.reduce((s, x) => s + x, 0) < 2) return { err: 'Counts must be non-negative, with at least two samples per group.' };
     const cl = S.cliffCounts(A, B), p = L.mwuCounts(A, B), fit = L.fitCategories(A.map((v, i) => v + B[i]), c1);
-    const sh = [cl.d, cl.lo, cl.hi].map(d => L.cliffToShift(d, fit.mu, fit.sigma, c1));
-    return { c1, A, B, cl, p, fit, sh };
+    const sh = [cl.d, cl.lo, cl.hi].map(d => L.cliffToShift(d, fit.mu, fit.sigma, c1)), ml = L.fitShift(B, A, c1);
+    return { c1, A, B, cl, p, fit, sh, ml };
   }, [ca, cb, bounds]);
   const show = s => !Number.isFinite(s) ? (s > 0 ? '> 12' : '< −12') : sg(s);
-  const text = res && !res.err ? `Contamination categories were compared between ${gb} and ${ga} as ordered categories (Mann–Whitney U test, p = ${fp(res.p)}). Cliff’s delta was ${sg(res.cl.d)} (95% CI ${sg(res.cl.lo)} to ${sg(res.cl.hi)}; positive values mean higher categories in ${gb}). Under a latent-variable model fitted to the pooled categories (mean ${res.fit.mu.toFixed(2)}, SD ${res.fit.sigma.toFixed(2)} log10), this corresponds to a shift of ${show(res.sh[0])} SD (${Number.isFinite(res.sh[0]) ? sg(res.sh[0] * res.fit.sigma) : '—'} log10; 95% CI ${show(res.sh[1])} to ${show(res.sh[2])} SD) in the underlying load. Calculations used FomiteLab ${VERSION}.` : '';
-  return (<div className="panel ordinal" id="ordinal-card"><h2>Compare two groups on ordered categories</h2>
+  const text = res && !res.err ? `Contamination categories were compared between ${gb} and ${ga} as ordered categories (Mann–Whitney U test, p = ${fp(res.p)}). Cliff’s delta was ${sg(res.cl.d)} (95% CI ${sg(res.cl.lo)} to ${sg(res.cl.hi)}; positive values mean higher categories in ${gb}). Under a latent-variable model fitted to the pooled categories (mean ${res.fit.mu.toFixed(2)}, SD ${res.fit.sigma.toFixed(2)} log10), this corresponds to a shift of ${show(res.sh[0])} SD (${Number.isFinite(res.sh[0]) ? sg(res.sh[0] * res.fit.sigma) : '—'} log10; 95% CI ${show(res.sh[1])} to ${show(res.sh[2])} SD) in the underlying load. Fitted directly to both groups’ categories (ordered-probit model with a common SD, maximum likelihood), the shift of ${gb} over ${ga} was ${sg(res.ml.shift)} log10 (95% profile-likelihood CI ${Number.isFinite(res.ml.lo) ? sg(res.ml.lo) : 'unbounded'} to ${Number.isFinite(res.ml.hi) ? sg(res.ml.hi) : 'unbounded'}), or ${sg(res.ml.shiftSD)} SD; likelihood-ratio p = ${fp(res.ml.p)}. Calculations used FomiteLab ${VERSION}.` : '';
+  return (<div className="panel ordinal" id="ordinal-card"><StepH i="ordered-compare">Compare two groups on ordered categories</StepH>
     <p className="hint">If you recorded count categories, compare them as ordered categories rather than as contaminated versus not. Enter the number of samples in each category, lowest first.</p>
     <div className="fields"><label>Name of group A<input type="text" value={ga} onChange={e => setGa(e.target.value)} /></label><label>Counts, group A<input type="text" value={ca} onChange={e => setCa(e.target.value)} placeholder="e.g. 2, 6, 3, 23" /></label>
       <label>Name of group B<input type="text" value={gb} onChange={e => setGb(e.target.value)} /></label><label>Counts, group B<input type="text" value={cb} onChange={e => setCb(e.target.value)} placeholder="e.g. 0, 5, 2, 57" /></label>
       <label>Category lower bounds, log10<input type="text" value={bounds} onChange={e => setBounds(e.target.value)} /></label></div>
-    {res && res.err && <p className="err">{res.err}</p>}
-    {res && !res.err && <><p>Cliff’s delta <strong>{sg(res.cl.d)}</strong> (95% CI {sg(res.cl.lo)} to {sg(res.cl.hi)}), Mann–Whitney p = {fp(res.p)}; latent shift {show(res.sh[0])} SD = {Number.isFinite(res.sh[0]) ? sg(res.sh[0] * res.fit.sigma) : '—'} log10.</p>
+    {res && res.err && <ErrNote>{res.err}</ErrNote>}
+    {res && !res.err && <><p>Cliff’s delta <strong>{sg(res.cl.d)}</strong> (95% CI {sg(res.cl.lo)} to {sg(res.cl.hi)}), Mann–Whitney p = {fp(res.p)}; latent shift {show(res.sh[0])} SD = {Number.isFinite(res.sh[0]) ? sg(res.sh[0] * res.fit.sigma) : '—'} log10. Model fit to both groups: {sg(res.ml.shift)} log10 ({Number.isFinite(res.ml.lo) ? sg(res.ml.lo) : '−∞'} to {Number.isFinite(res.ml.hi) ? sg(res.ml.hi) : '∞'}), likelihood-ratio p = {fp(res.ml.p)}.</p>
       <textarea readOnly rows={6} value={text} onFocus={e => e.target.select()} aria-label="Ordinal comparison text" /></>}
   </div>);
 }
 function Interpret() {
-  const [txt, setTxt] = useState(EXAMPLE), [res, setRes] = useState([]), [busy, setBusy] = useState(false);
+  const [txt, setTxt] = useState(EXAMPLE), [res, setRes] = useState([]), [busy, setBusy] = useState(false), [marginPP, setMarginPP] = useState(10);
   const parsed = useMemo(() => parseRows(txt), [txt]);
-  const run = async () => { setBusy(true); await tick(); const out = []; for (const r of parsed.rows) { out.push(E.analyseRow(r, 1000)); await tick(); } setRes(out); setBusy(false); };
+  const run = async () => { setBusy(true); await tick(); const m = Math.min(50, Math.max(0.5, Number(marginPP) || 10)) / 100, out = []; for (const r of parsed.rows) { out.push(E.analyseRow(r, 1000, m)); await tick(); } setRes(out); setBusy(false); };
+  const mText = res.length ? (res[0].margin * 100).toFixed(res[0].margin * 100 % 1 ? 1 : 0) : String(marginPP);
+  const shown = r => r.label === 'Within margin' ? `No difference beyond ±${mText} pp` : r.label;
   useEffect(() => { run(); }, []);
   const det = r => (r.down === null ? '↓ not detectable' : '↓ ≥ ' + (r.down * 100).toFixed(0) + ' pp') + ' · ' + (r.up === null ? '↑ not detectable' : '↑ ≥ ' + (r.up * 100).toFixed(0) + ' pp');
   const detText = r => { const d = r.down === null ? null : (r.down * 100).toFixed(0), u = r.up === null ? null : (r.up * 100).toFixed(0);
@@ -373,40 +401,45 @@ function Interpret() {
     return 'no difference of any size'; };
   const anyCeil = res.some(r => r.nearCeiling);
   const text = useMemo(() => {
-    if (!res.length) return ''; const inc = res.filter(r => r.label === 'Inconclusive').length, sig = res.filter(r => r.p < 0.05).length;
-    const head = `Of ${res.length} comparisons, ${sig} showed a significant difference (Fisher’s exact test, two-sided p < 0.05) and ${inc} were inconclusive because the 95% confidence interval for the risk difference was wider than 10 percentage points or the study could detect only large differences. A non-significant result in these comparisons should not be read as evidence of no association.`;
+    if (!res.length) return ''; const inc = res.filter(r => r.label === 'Inconclusive').length, sig = res.filter(r => r.p < 0.05).length, win = res.filter(r => r.label === 'Within margin').length;
+    const head = `Differences were judged against a margin of practical importance of ±${mText} percentage points. Of ${res.length} comparisons, ${sig} showed a significant difference (Fisher’s exact test, two-sided p < 0.05); in ${win} the 95% confidence interval for the risk difference lay entirely within the margin, so that differences larger than ${mText} points were excluded; and ${inc} were inconclusive, because the interval included differences larger than the margin. A non-significant result that is inconclusive should not be read as evidence of no association. The smallest differences that each comparison could detect are properties of the design, given the group sizes and the reference group’s observed contamination rate.`;
     const ceil = anyCeil ? ' Where both groups were more than 95% contaminated, the interval and the test are conservative, and a yes/no outcome carries little information; comparisons of count categories, if recorded, are more informative.' : '';
-    const lines = res.filter(r => r.p >= 0.05).map(r => `${r.factor} (${r.ga} vs ${r.gb}): risk difference ${pp(r.nc.rd)} percentage points (95% CI ${pp(r.nc.lo)} to ${pp(r.nc.hi)}; p = ${fp(r.p)}); with ${r.na} and ${r.nb} samples the study could detect, with 80% power, ${detText(r)}.`);
+    const lines = res.filter(r => r.p >= 0.05).map(r => `${r.factor} (${r.ga} vs ${r.gb}): risk difference ${pp(r.nc.rd)} percentage points (95% CI ${pp(r.nc.lo)} to ${pp(r.nc.hi)}; p = ${fp(r.p)}); ${r.label === 'Within margin' ? 'differences larger than ' + mText + ' points are excluded' : 'inconclusive at a margin of ±' + mText + ' points'}. With ${r.na} and ${r.nb} samples and a reference rate of ${(100 * r.xb / r.nb).toFixed(1)}%, the design could detect, with 80% power, ${detText(r)}.`);
     return head + ceil + '\n\n' + lines.join('\n');
   }, [res]);
-  const nS = res.filter(r => r.p < 0.05).length, nI = res.filter(r => r.label === 'Inconclusive').length;
-  const summary = res.length ? `${nS === 0 ? 'None' : nS} of the ${res.length} comparisons ${nS === 1 ? 'was' : 'were'} significant${nI === res.length ? `, and all ${nI} are inconclusive.` : `; ${nI} ${nI === 1 ? 'is' : 'are'} inconclusive.`}` : '';
+  const nS = res.filter(r => r.p < 0.05).length, nI = res.filter(r => r.label === 'Inconclusive').length, nW = res.filter(r => r.label === 'Within margin').length;
+  const summary = res.length ? `${nS === 0 ? 'None' : nS} of the ${res.length} comparisons ${nS === 1 ? 'was' : 'were'} significant. At a margin of ±${mText} pp, ${nW} ${nW === 1 ? 'excludes' : 'exclude'} a larger difference and ${nI} ${nI === 1 ? 'is' : 'are'} inconclusive.` : '';
   return (
     <div>
-      <div className="panel" id="int-step1">
-        <h2><span className="sn">1</span>Paste your comparison counts</h2>
+      <div className="panel with-ill" id="int-step1"><div>
+        <StepH i="paste-counts" k="1">Paste your comparison counts</StepH>
         <p className="hint">One line per factor: contaminated samples and total samples in each of two groups, group B being the reference. Commas, tabs or semicolons all work.</p>
         <textarea value={txt} onChange={e => setTxt(e.target.value)} rows={11} spellCheck="false" aria-label="Counts" />
+        <div className="fields" style={{ maxWidth: 520 }}><label><span>Margin of practical importance (percentage points)</span><input type="number" min="0.5" max="50" step="0.5" value={marginPP} onChange={e => setMarginPP(e.target.value)} /></label></div>
+        <p className="hint">The largest difference in contamination rate that would not matter for your question; justify it from the purpose of the study. A comparison whose 95% interval lies entirely within ±margin excludes larger differences.</p>
         <div className="row"><button className="primary" onClick={run} disabled={busy || !parsed.rows.length}>{busy ? 'Calculating…' : 'Interpret'}</button><button onClick={() => setTxt(EXAMPLE)}>Reload the example (Le et al., 2026)</button></div>
-        {parsed.errs.length > 0 && <p className="err">{parsed.errs.slice(0, 3).join(' ')}</p>}
-      </div>
+        {parsed.errs.length > 0 && <ErrNote>{parsed.errs.slice(0, 3).join(' ')}</ErrNote>}
+      </div><Ill n="ill-paste" w={210} c="side-ill" /></div>
       {res.length > 0 && (<div className="result">
         <p className="summary-line">{summary}</p>
         <div id="int-table">
-          {anyCeil && <p className="note">† Both groups above 95% contaminated. Near this ceiling the Newcombe interval covered a zero difference up to 100% of the time and Fisher’s test rejected a true null in under 2% of simulated runs, so these intervals are wider and the tests weaker than nominal.</p>}
+          {anyCeil && <p className="note"><Ico n="near-ceiling" s={30} c="note-ico" />† Both groups above 95% contaminated. Near this ceiling the Newcombe interval covered a zero difference up to 100% of the time and Fisher’s test rejected a true null in under 2% of simulated runs, so these intervals are wider and the tests weaker than nominal.</p>}
           <div className="scroll"><table>
-            <thead><tr><th>Factor</th><th>A: contaminated</th><th>B: contaminated</th><th>Risk difference, pp<br /><span className="sm">(95% CI, Newcombe)</span></th><th>Fisher p</th><th>Detectable at 80% power</th><th>Reading</th></tr></thead>
+            <thead><tr><th>Factor</th><th>A: contaminated</th><th>B: contaminated</th><th>Risk difference, pp<br /><span className="sm">(95% CI, Newcombe)</span></th><th>Fisher p</th><th>Detectable at 80% power<br /><span className="sm">(design, given B’s rate)</span></th><th>Reading at ±{mText} pp</th></tr></thead>
             <tbody>{res.map((r, i) => (<tr key={i}><td><strong>{r.factor}</strong>{r.nearCeiling ? ' †' : ''}<br /><span className="sm">{r.ga} vs {r.gb}</span></td>
               <td className="num">{r.xa}/{r.na}<br /><span className="sm">{(100 * r.xa / r.na).toFixed(1)}%</span></td><td className="num">{r.xb}/{r.nb}<br /><span className="sm">{(100 * r.xb / r.nb).toFixed(1)}%</span></td>
               <td className="num">{pp(r.nc.rd)}<br /><span className="sm">{pp(r.nc.lo)} to {pp(r.nc.hi)}</span></td><td className="num">{fp(r.p)}</td><td className="sm">{det(r)}</td>
-              <td><span className={'tag ' + (r.label === 'Inconclusive' ? 'inc' : '')}>{r.label}</span></td></tr>))}</tbody></table></div>
+              <td><span className={'tag ' + (r.label === 'Inconclusive' ? 'inc' : '')}>{shown(r)}</span></td></tr>))}</tbody></table></div>
         </div>
+        {ART['reading-detected'] && <div className="read-key" aria-hidden="true">
+          {[['Difference detected', 'Fisher’s test significant (p < 0.05)'], ['Within margin', 'not significant; the 95% interval lies entirely inside ±' + mText + ' pp'], ['Inconclusive', 'not significant; the interval reaches beyond the margin']].map(([k, t]) =>
+            <div key={k}><Ico n={READ_ICO[k]} s={40} /><span><strong>{k === 'Within margin' ? 'No difference beyond ±' + mText + ' pp' : k}</strong>{t}</span></div>)}</div>}
         <div id="int-forest">
           <Forest rows={res} />
-          <h3>Copy into your results or discussion</h3>
+          <H3 i="write-protocol">Copy into your results or discussion</H3>
           <div className="copy"><textarea readOnly rows={12} value={text} onFocus={e => e.target.select()} aria-label="Interpretation text" /></div>
         </div>
-        <p className="hint">“Detectable” is the smallest risk difference the study could detect with 80% power, given its sample sizes and the reference group’s contamination rate (Fisher’s exact test, simulation); it does not use the observed difference. When most samples are contaminated, only large decreases can be detected and increases may be impossible to detect. To plan a better outcome, use “Plan a study”.</p>
+        <p className="hint">“Detectable” is the smallest risk difference the design could detect with 80% power, given its group sizes and assuming the reference group’s observed contamination rate (Fisher’s exact test, simulation); it describes the design, not the result, and does not use the observed difference. When most samples are contaminated, only large decreases can be detected and increases may be impossible to detect. To plan a better outcome, use “Plan a study”.</p>
       </div>)}
       <OrdinalCompare />
     </div>
@@ -422,7 +455,8 @@ function Exhibits() {
   const n = v => v === null ? '> 800' : v;
   return (
     <div>
-      <p className="hint"><a href="#plan">← Back to the tool</a>. This page recomputes, with the tool’s own code and fixed seeds, every number and figure of the accompanying paper that comes from the tool (about 30 seconds). The offline analyses (calibration sensitivity, alternative latent distributions, coverage) are in the analysis folder of the repository. {msg !== 'Done' && <strong>{msg}</strong>}</p>
+      <div className="exh-head"><Ill n="ill-paper" w={170} c="exh-ill" /><div><h2 className="exh-title">Reproduce the paper</h2>
+      <p className="hint"><a href="#plan">← Back to the tool</a>. This page recomputes, with the tool’s own code and fixed seeds, every number and figure of the accompanying paper that comes from the tool (about 30 seconds). The offline analyses (calibration sensitivity, alternative latent distributions, coverage) are in the analysis folder of the repository. {msg !== 'Done' && <strong>{msg}</strong>}</p></div></div>
       {D && (<div className="exh">
         <section id="tab1"><h4>Table 1. Power and required sample size by outcome</h4><div className="scroll"><table className="t"><thead><tr><th>Outcome</th><th>Power at {D.EX.n} per group, {D.EX.d0} SD (95% CI)</th>{D.EX.sdShifts.map(d => <th key={d}>n for 80%, {d} SD</th>)}{D.EX.logShifts.map(d => <th key={d}>n for 80%, {d} log10</th>)}<th>Power at {D.EX.n}, 1 log10</th></tr></thead>
           <tbody>{L.OUTCOMES.map((k, i) => (<tr key={k}><td>{OUT_PAPER[i]}</td><td>{pc1(D.now[k])} ({pc1(D.nowCI[k][0])}–{pc1(D.nowCI[k][1])})</td>{D.EX.sdShifts.map(d => <td key={d}>{n(D.need[d][k])}</td>)}{D.EX.logShifts.map(d => <td key={d}>{n(D.needLog[d][k])}</td>)}<td>{pc1(D.nowLog[1][k])}</td></tr>))}</tbody></table></div>
@@ -430,12 +464,17 @@ function Exhibits() {
         <section id="tab2"><h4>Table 3. Precision of the density input, 98 samples</h4><div className="scroll"><table className="t"><thead><tr><th>Scheme</th><th>SE mean</th><th>95% fold range of geometric mean</th><th>SE SD</th><th>SE 95th percentile</th><th>SE log10 arithmetic mean</th></tr></thead>
           <tbody>{[['Four categories', 'four'], ['Seven categories', 'seven'], ['Uncensored', 'uncensored']].map(([nm, k]) => { const p = D.precision[k]; return <tr key={k}><td>{nm}</td><td>{p.seMu.toFixed(2)}</td><td>{fold(p.foldGM)}</td><td>{p.seSigma.toFixed(2)}</td><td>{p.seP95.toFixed(2)}</td><td>{p.seAM.toFixed(2)}</td></tr>; })}</tbody></table></div>
           <p className="hint">Implied log10 arithmetic mean {D.model.log10AM.toFixed(2)}; share above 10⁷ colonies {pc1(D.model.above7)}.</p></section>
-        <section id="tab3"><h4>Table 4 and Supplementary Table S4. Comparisons of the example survey</h4><div className="scroll"><table className="t"><thead><tr><th>Factor (A vs B)</th><th>Contaminated A</th><th>Contaminated B</th><th>RD published (95% CI), pp</th><th>RD tool (95% CI), pp</th><th>p published</th><th>p tool</th><th>Detectable, lower / higher, pp</th><th>Reading</th></tr></thead>
-          <tbody>{D.rows.map((r, i) => (<tr key={i}><td>{r.factor}{r.nearCeiling ? ' †' : ''}<br /><span className="sm">{r.ga} vs {r.gb}</span></td><td>{r.xa}/{r.na}</td><td>{r.xb}/{r.nb}</td><td>{pp(r.pub.rd / 100)} ({pp(r.pub.lo / 100)} to {pp(r.pub.hi / 100)})</td><td>{pp(r.nc.rd)} ({pp(r.nc.lo)} to {pp(r.nc.hi)})</td><td>{r.pub.p.toFixed(3)}</td><td>{r.p.toFixed(3)}</td><td>{r.down === null ? 'n.d.' : (r.down * 100).toFixed(0)} / {r.up === null ? 'n.d.' : (r.up * 100).toFixed(0)}</td><td>{r.label}</td></tr>))}</tbody></table></div></section>
+        <section id="tab3"><h4>Comparisons of the example survey (reading at ±{(D.EX.margin * 100).toFixed(0)} pp)</h4><div className="scroll"><table className="t"><thead><tr><th>Factor (A vs B)</th><th>Contaminated A</th><th>Contaminated B</th><th>RD published (95% CI), pp</th><th>RD tool (95% CI), pp</th><th>p published</th><th>p tool</th><th>Detectable, lower / higher, pp</th><th>Reading</th></tr></thead>
+          <tbody>{D.rows.map((r, i) => (<tr key={i}><td>{r.factor}{r.nearCeiling ? ' †' : ''}<br /><span className="sm">{r.ga} vs {r.gb}</span></td><td>{r.xa}/{r.na}</td><td>{r.xb}/{r.nb}</td><td>{pp(r.pub.rd / 100)} ({pp(r.pub.lo / 100)} to {pp(r.pub.hi / 100)})</td><td>{pp(r.nc.rd)} ({pp(r.nc.lo)} to {pp(r.nc.hi)})</td><td>{r.pub.p.toFixed(3)}</td><td>{r.p.toFixed(3)}</td><td>{r.down === null ? 'n.d.' : (r.down * 100).toFixed(0)} / {r.up === null ? 'n.d.' : (r.up * 100).toFixed(0)}</td><td>{r.label === 'Within margin' ? 'No difference beyond ±' + (D.EX.margin * 100).toFixed(0) + ' pp' : r.label}</td></tr>))}</tbody></table></div></section>
         <section id="tab4"><h4>Published ordinal trends as latent shifts</h4><div className="scroll"><table className="t"><thead><tr><th>Comparison</th><th>Cliff’s delta (95% CI)</th><th>Shift, ties accounted for (SD)</th><th>Shift, ties ignored (SD)</th><th>Shift from shares above 300 (SD)</th></tr></thead>
           <tbody>{D.cliff.map(c => <tr key={c.name}><td>{c.name}</td><td>{c.d[0].toFixed(3)} ({c.d[1].toFixed(3)} to {c.d[2].toFixed(3)})</td><td>{sg(c.shiftTies[0])} ({sg(c.shiftTies[1])} to {sg(c.shiftTies[2])})</td><td>{sg(c.shiftNoTies[0])} ({sg(c.shiftNoTies[1])} to {sg(c.shiftNoTies[2])})</td><td>{sg(c.shiftFromTop)}</td></tr>)}</tbody></table></div>
-          <p className="hint">Out-of-sample check: all four observed counts inside the 95% predictive intervals: {D.oos.rows.every(r => r.ok) ? 'yes' : 'no'}; Bayes factor against a constant model {D.oos.bf.toFixed(1)}.</p></section>
-        <section id="fig1" className="figbox"><LatentFigure mu={D.model.mu} sigma={D.model.sigma} cuts={D.model.cuts} cutsExt={D.model.cutsExt} mark={7} /></section>
+          <p className="hint">Internal consistency check: all four observed counts inside the 95% predictive intervals: {D.oos.rows.every(r => r.ok) ? 'yes' : 'no'}; log-score difference against a constant model {(D.oos.lsL - D.oos.lsN).toFixed(2)} (descriptive, exploratory).</p></section>
+        <section id="fit4"><h4>Observed and fitted category frequencies (98 bottles)</h4><div className="scroll"><table className="t"><thead><tr><th>Category</th><th>Observed</th><th>Two-proportion fit</th><th>Maximum-likelihood fit</th></tr></thead>
+          <tbody>{['No growth', '1–100', '101–300', '> 300'].map((c, i) => <tr key={c}><td>{c}</td><td>{D.model.fit4.observed[i]}</td><td>{D.model.fit4.expectedTwo[i].toFixed(2)}</td><td>{D.model.fit4.expected[i].toFixed(2)}</td></tr>)}</tbody></table></div>
+          <p className="hint">ML fit: mean {D.model.fit4.mu.toFixed(2)}, SD {D.model.fit4.sigma.toFixed(2)}; Pearson χ² = {D.model.fit4.chi2.toFixed(3)}, df = {D.model.fit4.df}, p = {D.model.fit4.p.toFixed(2)}. Joint posterior of the SD, two proportions: {D.model.calSigma.map(v => v.toFixed(2)).join(' / ')} (2.5th / 50th / 97.5th percentile); four categories: {D.model.fit4.calSigma.map(v => v.toFixed(2)).join(' / ')}.</p></section>
+        <section id="alloc"><h4>Power at the observed group sizes</h4><div className="scroll"><table className="t"><thead><tr><th>Comparison</th><th>Groups</th><th>Shift (SD)</th>{OUT_PAPER.map(o => <th key={o}>{o}</th>)}</tr></thead>
+          <tbody>{D.alloc.flatMap(a => [['0.50', a.atHalf], [a.shift.toFixed(2) + ' (published delta)', a.atPublished]].map(([lab, p]) => <tr key={a.name + lab}><td>{a.name}</td><td>{a.n1} vs {a.n2}</td><td>{lab}</td>{L.OUTCOMES.map(k => <td key={k}>{pc1(p[k])}</td>)}</tr>))}</tbody></table></div></section>
+        <section id="fig1" className="figbox"><LatentFigure mu={D.model.mu} sigma={D.model.sigma} cuts={D.model.cuts} cutsExt={D.model.cutsExt} mark={7} obs={D.model.fit4.observed.map(v => v / D.EX.N)} /></section>
         <section id="fig2" className="figbox"><LinePlot series={L.OUTCOMES.map((k, i) => ({ name: OUT_PAPER[i], pts: L.GRID.map(g => ({ x: g, y: D.grid[g][k] * 100 })) }))} xs={[10, 20, 40, 80, 150, 300, 800]} logX xLabel="Samples per group (log scale)" yLabel="Power (%)" refY={80} vline={D.EX.n} vlabel="study n" /></section>
         <section id="fig3" className="figbox"><div><Forest rows={D.rows} letter="A" /></div><div style={{ marginTop: 18 }}><OosChart rows={D.oos.rows} letter="B" /></div></section>
       </div>)}
@@ -448,14 +487,14 @@ function Checks() {
   const t5 = useMemo(() => E.VLU.map(r => { const nc = S.newcombe(r[2], r[3], r[5], r[6]), pf = S.fisher(r[2], r[3] - r[2], r[5], r[6] - r[5]);
     return { f: r[0], nc, pf, rd: r[7], p: r[10], ok: Math.abs(nc.rd * 100 - r[7]) < 0.06 && Math.abs(nc.lo * 100 - r[8]) < 0.06 && Math.abs(nc.hi * 100 - r[9]) < 0.06 && Math.abs(pf - r[10]) < 0.0015 }; }), []);
   return (
-    <details className="foot"><summary>How it works and how it was checked</summary>
+    <details className="foot"><Sum i="method-checked">How it works and how it was checked</Sum>
       <h4>Model</h4>
       <p>Each sample’s true contamination load X (log10 colonies per sample) is assumed to be normally distributed. The counting scheme turns X into categories. Two percentages (no growth, top category) fix the mean and SD; counts in every category give a maximum-likelihood fit with a goodness-of-fit test. Groups differ by a shift in the mean. Power comes from simulating many studies and testing them with Fisher’s exact test (the two yes/no outcomes), the Mann–Whitney U test (ordered categories) or Welch’s t test (uncensored log count). Fixed random seeds make results reproducible.</p>
-      <h4>Checks</h4>
-      <p>Fisher’s exact test, the Mann–Whitney test and Welch’s test agree with SciPy; the latent-model conversions and precision formulas agree with an independent Python implementation; simulated power agrees with exact power for the uncensored outcome. From the published counts of the example study (Le et al., 2026), the tool reproduces {t5.filter(r => r.ok).length}/{t5.length} rows of its association table. Using only the share of samples above 300 colonies in each group, the model predicted the number with any growth within its 95% interval in all four groups checked, but a constant model does nearly as well (Bayes factor about 2.8). Newcombe intervals and Fisher’s test were conservative near 100% contamination.</p>
-      <h4>Limits</h4>
-      <p>The tail beyond the top category is not observed. Under a normal load the example calibration implies implausibly high loads in some samples; in the accompanying analysis, truncated, skewed and zero-inflated alternatives changed absolute power but not the order of the outcomes, and extending the categories helped more, not less. Two-group comparisons only; no clustering or covariate adjustment. A planning and reporting aid, not a risk-assessment model and not a substitute for statistical advice.</p>
-      <p><a href="#exhibits">Reproduce the tool-generated numbers and figures of the accompanying paper</a></p>
+      <h4 className="h-ico"><Ico n="checks-passed" s={24} />Checks</h4>
+      <p>Fisher’s exact test, the Mann–Whitney test and Welch’s test agree with SciPy; the latent-model conversions and precision formulas agree with an independent Python implementation; simulated power agrees with exact power for the uncensored outcome. From the published counts of the example study (Le et al., 2026), the tool reproduces {t5.filter(r => r.ok).length}/{t5.length} rows of its association table. Using only the share of samples above 300 colonies in each group, the model predicted the number with any growth within its 95% interval in all four groups checked, but this is an internal consistency check rather than an independent test, and a constant model predicts these near-100% proportions almost as well (exploratory log-score difference about 1.2). Newcombe intervals and Fisher’s test were conservative near 100% contamination.</p>
+      <h4 className="h-ico"><Ico n="warning" s={24} />Limits</h4>
+      <p>The tail beyond the top category is not observed. Under a normal load the example calibration implies implausibly high loads in some samples; in the accompanying analysis, truncated, skewed and zero-inflated alternatives changed absolute power, and seven categories always beat four (by more than under the normal model), but the uncensored count was not always the most powerful. The arithmetic-mean density depends on the unobserved tail shape even with extended counts. Two-group comparisons only; no clustering or covariate adjustment. A planning and reporting aid, not a risk-assessment model and not a substitute for statistical advice.</p>
+      <p className="h-ico"><Ico n="reproduce-paper" s={24} /><a href="#exhibits">Reproduce the tool-generated numbers and figures of the accompanying paper</a></p>
       <details><summary>Show the reproduced table</summary><div className="scroll"><table><thead><tr><th>Factor</th><th>Published RD</th><th>Tool RD</th><th>Published p</th><th>Tool p</th><th></th></tr></thead>
         <tbody>{t5.map((r, i) => (<tr key={i}><td>{r.f}</td><td className="num">{pp(r.rd / 100)}</td><td className="num">{pp(r.nc.rd)}</td><td className="num">{r.p.toFixed(3)}</td><td className="num">{r.pf.toFixed(3)}</td><td>{r.ok ? '✓' : '✗'}</td></tr>))}</tbody></table></div></details>
     </details>
@@ -474,8 +513,8 @@ function App() {
         <div className="brand"><Logo /><div><h1>FomiteLab<span className="ver">{VERSION}</span></h1>
           <p className="sub">Sample size and interpretation for contamination surveys in which almost every sample is positive.</p></div></div>
         <nav className="tabs" role="tablist" aria-label="What do you want to do?">
-          <button role="tab" aria-selected={mode === 'plan'} className={mode === 'plan' ? 'on' : ''} onClick={() => go('plan')}><strong>Plan a study</strong><span>How many samples, which outcome</span></button>
-          <button role="tab" aria-selected={mode === 'results'} className={mode === 'results' ? 'on' : ''} onClick={() => go('results')}><strong>Interpret results</strong><span>What your comparisons can tell you</span></button>
+          <button role="tab" aria-selected={mode === 'plan'} className={mode === 'plan' ? 'on' : ''} onClick={() => go('plan')}><Ico n="plan-study" s={36} c="tab-ico" /><strong>Plan a study</strong><span>How many samples, which outcome</span></button>
+          <button role="tab" aria-selected={mode === 'results'} className={mode === 'results' ? 'on' : ''} onClick={() => go('results')}><Ico n="interpret-results" s={36} c="tab-ico" /><strong>Interpret results</strong><span>What your comparisons can tell you</span></button>
         </nav>
       </header>
       <main>{mode === 'plan' ? <Plan /> : mode === 'results' ? <Interpret /> : <Exhibits />}</main>

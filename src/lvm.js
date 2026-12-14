@@ -72,11 +72,20 @@
   /* ---------- calibration ---------- */
   // from two marginals: P(X < tLow) = pNone and P(X >= tTop) = pTop  (Eq. 1 of the paper)
   function calibrate2(pNone, pTop, tLow, tTop) { const zn = inv(pNone), zh = inv(1 - pTop), sigma = (tTop - tLow) / (zh - zn); return { mu: tLow - zn * sigma, sigma }; }
-  // posterior draws from Jeffreys Beta posteriors of the two marginals
-  function calibrate(xNone, xTop, N, tLow, tTop, { draws = 6000, seed = 1 } = {}) {
-    const r = S.rng(seed), sig = new Float64Array(draws), mu = new Float64Array(draws);
-    for (let i = 0; i < draws; i++) { const pn = beta(xNone + .5, N - xNone + .5, r), pt = beta(xTop + .5, N - xTop + .5, r);
-      const zn = inv(pn), zh = inv(1 - pt), s = (tTop - tLow) / (zh - zn); sig[i] = s; mu[i] = tLow - zn * s; }
+  const dirichlet = (alpha, r) => { const g = alpha.map(a => gam(a, r)), s = g.reduce((x, y) => x + y, 0); return g.map(v => v / s); };
+  // joint posterior draws: Dirichlet(prior, prior, prior) on (no growth, intermediate categories combined, top category),
+  // so that the two calibrating proportions share one denominator (v0.6; v0.5 drew them independently)
+  function calibrate(xNone, xTop, N, tLow, tTop, { draws = 6000, seed = 1, prior = 0.5 } = {}) {
+    const r = S.rng(seed), sig = new Float64Array(draws), mu = new Float64Array(draws), a = [xNone + prior, N - xNone - xTop + prior, xTop + prior];
+    for (let i = 0; i < draws; i++) { const p = dirichlet(a, r), zn = inv(p[0]), zh = inv(1 - p[2]), s = (tTop - tLow) / (zh - zn); sig[i] = s; mu[i] = tLow - zn * s; }
+    return { sigma: [pct(sig, .025), pct(sig, .5), pct(sig, .975)], mu: [pct(mu, .025), pct(mu, .5), pct(mu, .975)], sigDraws: sig, muDraws: mu };
+  }
+  // counts in every category: Dirichlet posterior of the category probabilities, each draw projected onto the normal model
+  // by maximum likelihood (the normal distribution closest to that draw)
+  function calibrateCounts(counts, cuts, { draws = 400, seed = 1, prior = 0.5 } = {}) {
+    const r = S.rng(seed), N = counts.reduce((x, y) => x + y, 0), sig = [], mu = [];
+    for (let i = 0; i < draws; i++) { const p = dirichlet(counts.map(c => c + prior), r), f = fitCategories(p.map(v => v * N), cuts);
+      if (Number.isFinite(f.mu) && f.sigma > 0) { sig.push(f.sigma); mu.push(f.mu); } }
     return { sigma: [pct(sig, .025), pct(sig, .5), pct(sig, .975)], mu: [pct(mu, .025), pct(mu, .5), pct(mu, .975)], sigDraws: sig, muDraws: mu };
   }
   // maximum-likelihood fit of (mu, sigma) to the counts in every category, with a Pearson goodness-of-fit test (df = K - 3)
@@ -100,6 +109,34 @@
     const mu = sx[0][0], sigma = Math.exp(sx[0][1]), expected = probs(mu, sigma, cuts).map(v => v * N), df = K - 3;
     let chi2 = 0; for (let k = 0; k < K; k++) if (expected[k] > 0) chi2 += (counts[k] - expected[k]) ** 2 / expected[k];
     return { mu, sigma, N, expected, chi2: df > 0 ? chi2 : null, df, p: df > 0 ? gammaQ(df / 2, chi2 / 2) : null, minExpected: Math.min(...expected) };
+  }
+  /* ---------- two groups on ordered categories: maximum-likelihood shift (ordered-probit model, common SD) ---------- */
+  function nelderMead(f, x0, { step = 0.3, iters = 5000 } = {}) {
+    const n = x0.length; let S = [x0.slice()]; for (let i = 0; i < n; i++) { const x = x0.slice(); x[i] += step; S.push(x); } let F = S.map(f);
+    for (let it = 0; it < iters; it++) {
+      const o = S.map((_, i) => i).sort((a, b) => F[a] - F[b]); S = o.map(i => S[i]); F = o.map(i => F[i]);
+      let sz = 0; for (let i = 1; i <= n; i++) for (let j = 0; j < n; j++) sz = Math.max(sz, Math.abs(S[i][j] - S[0][j]));
+      if (Math.abs(F[n] - F[0]) < 1e-12 && sz < 1e-9) break;
+      const c = new Array(n).fill(0); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) c[j] += S[i][j] / n;
+      const at = a => c.map((v, j) => v + a * (S[n][j] - v)), xr = at(-1), fr = f(xr);
+      if (fr < F[0]) { const xe = at(-2), fe = f(xe); if (fe < fr) { S[n] = xe; F[n] = fe; } else { S[n] = xr; F[n] = fr; } }
+      else if (fr < F[n - 1]) { S[n] = xr; F[n] = fr; }
+      else { const xc = at(fr < F[n] ? -0.5 : 0.5), fc = f(xc);
+        if (fc < Math.min(fr, F[n])) { S[n] = xc; F[n] = fc; } else for (let i = 1; i <= n; i++) { S[i] = S[i].map((v, j) => (v + S[0][j]) / 2); F[i] = f(S[i]); } }
+    }
+    const o = S.map((_, i) => i).sort((a, b) => F[a] - F[b]); return { x: S[o[0]], f: F[o[0]] };
+  }
+  // shift of group A over group B (log10 and SD units) with a 95% profile-likelihood interval and the likelihood-ratio test of no shift
+  function fitShift(ca, cb, cuts) {
+    const ll = (m, s, c) => { const p = probs(m, s, cuts); let v = 0; for (let k = 0; k < c.length; k++) if (c[k]) v -= c[k] * Math.log(Math.max(p[k], 1e-300)); return v; };
+    const pooled = fitCategories(ca.map((v, i) => v + cb[i]), cuts), f3 = v => ll(v[0], Math.exp(v[2]), ca) + ll(v[1], Math.exp(v[2]), cb);
+    let best = nelderMead(f3, [pooled.mu, pooled.mu, Math.log(pooled.sigma)]); best = nelderMead(f3, best.x, { step: 0.05 });
+    const nullF = nelderMead(v => f3([v[0], v[0], v[1]]), [pooled.mu, Math.log(pooled.sigma)]).f;
+    const d0 = best.x[0] - best.x[1], crit = 3.841458820694124;
+    const g = d => 2 * (nelderMead(v => f3([v[0] + d, v[0], v[1]]), [best.x[1], best.x[2]], { step: 0.1 }).f - best.f) - crit;
+    const root = end => { if (g(end) < 0) return end < d0 ? -Infinity : Infinity; let a = d0, b = end; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (g(m) < 0) a = m; else b = m; } return (a + b) / 2; };
+    const lo = root(d0 - 8), hi = root(d0 + 8), s = Math.exp(best.x[2]), lr = Math.max(0, 2 * (nullF - best.f));
+    return { muA: best.x[0], muB: best.x[1], sigma: s, shift: d0, lo, hi, shiftSD: d0 / s, loSD: lo / s, hiSD: hi / s, lrt: lr, p: gammaQ(0.5, lr / 2) };
   }
   /* ---------- Cliff's delta on ordered categories ---------- */
   // expected Cliff's delta, P(B > A) - P(B < A), on the categories when B is shifted up by delta SD (means mu ± delta·sigma/2)
@@ -136,14 +173,16 @@
   }
   // smallest per-group n reaching the target power for each outcome: grid search, then bisection with a common seed
   const GRID = [10, 15, 20, 30, 40, 60, 80, 100, 150, 200, 300, 500, 800];
-  function requiredN(cfg, delta, target, { grid = GRID, reps = 1000, bisectReps = 1000, seed = 41, steps = 7, gridPower = null } = {}) {
-    const pw = gridPower || Object.fromEntries(grid.map(g => [g, power({ ...cfg, n1: g, n2: g, delta, reps, seed })]));
+  // ratio = size of group B / size of group A (1 = equal groups); n refers to group A
+  function requiredN(cfg, delta, target, { grid = GRID, reps = 1000, bisectReps = 1000, seed = 41, steps = 7, gridPower = null, ratio = 1 } = {}) {
+    const nb = g => Math.max(2, Math.round(g * ratio));
+    const pw = gridPower || Object.fromEntries(grid.map(g => [g, power({ ...cfg, n1: g, n2: nb(g), delta, reps, seed })]));
     const need = {};
     for (const k of OUTCOMES) { need[k] = null;
       for (let i = 0; i < grid.length; i++) if (pw[grid[i]][k] >= target) {
         if (i === 0) { need[k] = grid[0]; break; }
         let a = grid[i - 1], b = grid[i];
-        for (let it = 0; it < steps && b - a > 1; it++) { const m = Math.round((a + b) / 2), v = power({ ...cfg, n1: m, n2: m, delta, reps: bisectReps, seed: seed + 100 })[k]; if (v >= target) b = m; else a = m; }
+        for (let it = 0; it < steps && b - a > 1; it++) { const m = Math.round((a + b) / 2), v = power({ ...cfg, n1: m, n2: nb(m), delta, reps: bisectReps, seed: seed + 100 })[k]; if (v >= target) b = m; else a = m; }
         need[k] = b; break; }
     }
     return { need, grid: pw };
@@ -162,7 +201,7 @@
     return { seMu, seSigma, seP95, seAM, foldGM: Math.pow(10, 2 * 1.959963984540054 * seMu), foldAM: Math.pow(10, 2 * 1.959963984540054 * seAM) };
   }
   const log10ArithMean = (mu, sigma) => mu + LN10 * sigma * sigma / 2;
-  const api = { erf, erfc, cdf, pdf, inv, lgamma, betai, gammaQ, welch, welchStat, mwu, mwuCounts, beta, pct, CUTS4, EXTRA, T_TOP, union, cat, probs, calibrate2, calibrate, fitCategories,
-    expectedCliff, cliffToShift, cliffToShiftNoTies, OUTCOMES, power, GRID, requiredN, precision, log10ArithMean };
+  const api = { erf, erfc, cdf, pdf, inv, lgamma, betai, gammaQ, welch, welchStat, mwu, mwuCounts, beta, pct, CUTS4, EXTRA, T_TOP, union, cat, probs, calibrate2, calibrate, calibrateCounts, dirichlet, fitCategories,
+    fitShift, nelderMead, expectedCliff, cliffToShift, cliffToShiftNoTies, OUTCOMES, power, GRID, requiredN, precision, log10ArithMean };
   if (typeof module !== 'undefined') module.exports = api; else root.LVM = api;
 })(typeof window !== 'undefined' ? window : globalThis);
