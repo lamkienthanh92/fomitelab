@@ -35,7 +35,7 @@ function wrap(parts, gap = 18) {
   const page = await browser.newPage({ viewport: { width: 960, height: 1300 }, deviceScaleFactor: 2 });
   page.on('pageerror', e => console.error('page error:', e.message));
   // Figures 1-3 from the exhibits page
-  await page.goto('file://' + PAGE + '#exhibits'); await page.reload();
+  await page.goto('file://' + PAGE + '?noart#exhibits'); await page.reload();
   await page.waitForFunction(() => window.__DONE__ === true, null, { timeout: 300000 });
   for (const [id, name] of [['fig1', 'Figure_1'], ['fig2', 'Figure_2'], ['fig3', 'Figure_3']]) {
     const svgParts = await page.$$eval(`#${id} svg.chart`, (svgs, args) => (new Function('return ' + args.fn)())(args.VARS, svgs), { VARS, fn: serialize.toString() });
@@ -45,15 +45,16 @@ function wrap(parts, gap = 18) {
     await p2.pdf({ path: path.join(OUT, name + '.pdf'), width: W + 'px', height: H + 'px', printBackground: true, pageRanges: '1' }); await p2.close();
     console.log('wrote', name);
   }
-  // Figure 4: screenshots of the two workflows with the example data (light theme, 3x pixel density)
+  // Figure 4: screenshots of the two workflows with the example data (light theme, 3x pixel density). ?noart hides the
+  // decorative interface artwork, which was made with a generative image tool and is not part of the paper's figures.
   const p4 = await browser.newPage({ viewport: { width: 1280, height: 1600 }, deviceScaleFactor: 3, colorScheme: 'light' });
   const expand = () => p4.evaluate(() => { document.querySelectorAll('textarea[readonly]').forEach(t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 4) + 'px'; t.style.resize = 'none'; }); });
   const shot = async (sel, file) => { await (await p4.$(sel)).screenshot({ path: path.join(OUT, file) }); console.log('wrote', file); };
-  await p4.goto('file://' + PAGE + '#plan'); await p4.reload(); await p4.waitForSelector('#plan-summary', { timeout: 120000 }); await expand();
+  await p4.goto('file://' + PAGE + '?noart#plan'); await p4.reload(); await p4.waitForSelector('#plan-summary', { timeout: 120000 }); await expand();
   await p4.evaluate(() => { const a = document.querySelector('#plan-inputs'); a.style.position = 'static'; });
   await shot('#plan-inputs', 'Figure_4A.png'); await shot('#plan-summary', 'Figure_4B.png');
   await p4.setViewportSize({ width: 860, height: 1600 });
-  await p4.goto('file://' + PAGE + '#results'); await p4.reload(); await p4.waitForSelector('#int-table', { timeout: 120000 }); await expand();
+  await p4.goto('file://' + PAGE + '?noart#results'); await p4.reload(); await p4.waitForSelector('#int-table', { timeout: 120000 }); await expand();
   await shot('#int-table', 'Figure_4C.png'); await shot('#int-forest', 'Figure_4D.png');
   await browser.close();
 })();

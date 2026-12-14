@@ -20,8 +20,8 @@ o.append(f'<line x1="50" x2="420" y1="440" y2="440" stroke="{INK}" stroke-width=
 T(X(t2), 474, '300', 24, 400, INK, 'middle'); T(X(mu) + 10, 205, f"{d['model']['shares4'][3] * 100:.1f}%", 40, 700, GOLD, 'middle')
 T(50, 520, 'Group differences sit above', 24); T(50, 552, 'the top category', 24)
 # column 2: power by outcome
-T(500, 58, 'Power at 49 per group', 34, 700); T(500, 98, 'Shift of 0.5 SD (about 1 log10)', 26)
-rows = [('Yes/no: any growth', 'binary', INK), ('Yes/no: above 300', 'binaryTop', LT), ('4 ordered categories', 'ordinal', TEAL),
+T(500, 58, 'Power at 49 per group', 34, 700); T(500, 98, 'Two equal groups, about 1 log10 apart', 24)
+rows = [('Positive vs negative', 'binary', INK), ('Top category vs the rest', 'binaryTop', LT), ('4 ordered categories', 'ordinal', TEAL),
         ('+ 3 dilution categories', 'extended', GOLD), ('Uncensored count', 'continuous', LT)]
 for i, (lab, k, c) in enumerate(rows):
     y = 150 + i * 102; T(500, y, lab, 24); o.append(f'<rect x="500" y="{y + 12}" width="330" height="36" fill="{BG}"/>')
@@ -30,13 +30,13 @@ for i, (lab, k, c) in enumerate(rows):
 o.append(f'<line x1="{500 + 330 * 0.8}" x2="{500 + 330 * 0.8}" y1="128" y2="625" stroke="{INK}" stroke-width="2.5" stroke-dasharray="3 6"/>')
 T(500 + 330 * 0.8, 655, '80% power', 22, 400, INK, 'middle')
 # column 3: exposure input and the tool
-T(1010, 58, 'Exposure input', 34, 700); T(1010, 98, 'Uncertainty in the mean density, 98 samples', 22)
+T(1010, 58, 'Exposure input', 34, 700); T(1010, 98, 'If the normal model holds, 98 samples', 22)
 for i, (lab, k, c) in enumerate([('4 categories', 'four', TEAL), ('+ 3 dilution categories', 'seven', GOLD)]):
     y = 128 + i * 128; o.append(f'<rect x="1010" y="{y}" width="440" height="108" rx="12" fill="#fff" stroke="{c}" stroke-width="3"/>')
     T(1032, y + 44, lab, 24); T(1032, y + 90, f"SE {pr[k]['seAM']:.1f} log10", 38, 700, c)
-T(1010, 404, 'log10 arithmetic mean, which', 22); T(1010, 432, 'drives risk at low doses', 22)
+T(1010, 404, 'SE of the log10 arithmetic-mean density;', 22); T(1010, 432, 'the unseen tail shape still matters', 22)
 o.append(f'<rect x="1010" y="470" width="440" height="150" rx="12" fill="#fff" stroke="{INK}" stroke-width="3"/>')
 T(1032, 515, 'FomiteLab: open, in the browser', 24, 700); T(1032, 556, 'Plan: sample size by outcome', 24); T(1032, 592, 'Interpret: what a design could detect', 24)
 o.append(f'<rect x="0" y="690" width="1500" height="110" fill="{GOLD}"/>')
-T(750, 757, 'Analyse categories, count beyond the top category, report what the design could detect', 31, 700, '#fff', 'middle')
+T(750, 757, 'Analyse the categories, count beyond the top one, judge results against a stated margin', 31, 700, '#fff', 'middle')
 o.append('</svg>'); open(sys.argv[1], 'w').write('\n'.join(o))

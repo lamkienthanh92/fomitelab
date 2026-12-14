@@ -4,8 +4,10 @@ Sample-size planning and interpretation for contamination surveys in which almos
 
 FomiteLab is a single-page web tool that runs entirely in your browser. No data are sent anywhere.
 
-**Live app:** <add your Netlify address here>  
-**Archive and DOI:** <add the Zenodo DOI here>
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23849682.svg)](https://doi.org/10.5281/zenodo.23849682)
+
+**Live app:** https://fomitelab.netlify.app  
+**Archive and DOI:** https://doi.org/10.5281/zenodo.23849682 (all versions; resolves to the latest). Version 0.5.0, used for the original submission of the accompanying paper: https://doi.org/10.5281/zenodo.23849683
 
 ## What problem does it address?
 
@@ -16,7 +18,7 @@ In surveys of microbial contamination on everyday objects (water bottles, phones
 
 ## How to use it
 
-- Open `dist/index.html` in a browser, or use the hosted copy.
+- Open `dist/index.html` in a browser, or use the hosted copy. Add `?noart` to the address to hide the decorative artwork.
 - Modes are chosen with the two buttons at the top. The address `#results` opens "Interpret results" directly.
 - `dist/index.html#exhibits` recomputes every tool-generated number and figure of the accompanying manuscript from the published counts (fixed random seeds; about 30 seconds). `node tools/exhibits.js` produces the same numbers in `data/exhibits.json`.
 
@@ -26,7 +28,7 @@ Requires Node.js 18 or later.
 
 ```bash
 npm install
-npm test            # 33 checks: SciPy, exact power, independent Python values, published values
+npm test            # 41 checks: SciPy, exact power, independent Python values, published values
 npm run build       # writes dist/index.html (loads React 18.3.1 from cdnjs)
 npm run build:offline   # also writes dist/index.offline.html with React copied to dist/vendor
 npm run exhibits    # writes data/exhibits.json
@@ -42,11 +44,11 @@ npm run figures     # Figures 1–4 into figures/ (needs Playwright and the offl
 - **Power.** Monte Carlo simulation with Fisher's exact test (the two yes/no outcomes), the Mann-Whitney test (ordered categories) and Welch's test (uncensored), two-sided at 0.05. Required sample sizes use a grid search with bisection and are approximate.
 - **Precision.** Expected Fisher information of the interval-censored normal model gives large-sample SEs of the mean, SD, 95th percentile and arithmetic mean.
 - **Interpretation.** Wilson intervals, Newcombe hybrid-score interval for the risk difference, Fisher's exact test, and a Monte Carlo smallest detectable difference that does not use the observed effect.
-- **Calibration uncertainty.** Beta(x + 0.5, N - x + 0.5) posteriors for the two proportions when a pilot size is given.
+- **Calibration uncertainty.** A joint Dirichlet(0.5, …) posterior on the category proportions (no growth, intermediate categories combined, top category; or every category when counts are entered).
 
 ## Limits you should know about
 
-- The model assumes a normal latent load. The part of the distribution above the top category is not observed. In the example, the normal calibration implies implausibly high loads in some samples; truncated, skewed and zero-inflated alternatives (analysis/robustness.py) changed absolute power but not the order of the outcomes, and the extended categories helped more under them.
+- The model assumes a normal latent load. The part of the distribution above the top category is not observed. In the example, the normal calibration implies implausibly high loads in some samples; truncated, skewed and zero-inflated alternatives (analysis/robustness.py) changed absolute power; the extended categories always beat the four study categories and helped more under them, but the arithmetic-mean density stays dependent on the unobserved tail shape (analysis/bias.py).
 - Two proportions leave the standard deviation loosely constrained; the tool shows ranges for this reason.
 - Two independent groups only: no clustering, covariates or more than two groups.
 - The check against published data (one survey of 98 reusable water bottles) is consistent but weak. See the manuscript.
@@ -56,8 +58,9 @@ npm run figures     # Figures 1–4 into figures/ (needs Playwright and the offl
 
 | Path | Contents |
 | --- | --- |
-| `src/` | `stats.js` (exact tests and intervals), `lvm.js` (latent model, simulation, conversions, precision), `exhibits.js` (example data and the paper's tool-generated numbers), `app.jsx` (interface), `style.css` |
-| `tools/` | `exhibits.js` (writes data/exhibits.json), `export_figures.js` (Figures 1–4), `graphical_abstract.py` |
+| `src/` | `stats.js` (exact tests and intervals), `lvm.js` (latent model, simulation, conversions, precision), `exhibits.js` (example data and the paper's tool-generated numbers), `app.jsx` (interface), `style.css`, `art/` (icons and illustrations, WebP), `fonts/` (heading font and its licence) |
+| `tools/` | `exhibits.js` (writes data/exhibits.json), `export_figures.js` (Figures 1–4), `graphical_abstract.py`, `slice_art.py` (cuts the interface artwork) |
+| `art/` | Source sheets, prompts and contact sheet of the interface artwork (see `art/README.md`) |
 | `figures/` | Figures 1–4 and the graphical abstract of the manuscript |
 | `dist/` | Built page (`index.html`) and Netlify `_headers` |
 | `tests/` | `run_tests.js`, SciPy reference files, `make_reference.py` |
@@ -68,16 +71,18 @@ npm run figures     # Figures 1–4 into figures/ (needs Playwright and the offl
 
 ## Example data
 
-The example uses aggregate figures published by Le TNA, Nguyen TT, Thi QH, Pham NMT, Nguyen MS. Microbial contamination of personal reusable water bottles and associated factors among students. J Health Dev Stud. 2026;10(3E). doi:10.38148/JHDS.103E.SKPT26-121_E. No individual-level data are included.
+The example uses aggregate figures published by Le TNA, Nguyen TT, Thi QH, Pham NMT, Nguyen MS. Microbial contamination of personal reusable water bottles and associated factors among students. J Health Dev Stud. 2026;10(3E):1-13. doi:10.38148/JHDS.103E.SKPT26-121_E. No individual-level data are included.
 
 ## How to cite
 
-Use `CITATION.cff` (GitHub shows a "Cite this repository" button) or the Zenodo record. Cite the version you used.
+Lam TK, Nguyen SM. FomiteLab v0.6.0: sample-size planning and interpretation for contamination surveys in which almost every sample is positive [software]. Zenodo; 2026. https://doi.org/10.5281/zenodo.23849682
+
+GitHub's "Cite this repository" button uses `CITATION.cff`. The DOI above always points to the latest version; the Zenodo record lists a DOI for each version, so cite the one you used.
 
 ## Use of AI assistance
 
-A large language model (Claude, Anthropic) assisted with writing code, simulation scripts and documentation. The authors specified the analyses and reviewed and tested the output; the test suite and `analysis/cross_check.py` document what has been checked.
+A large language model (Claude, Anthropic) assisted with writing code, simulation scripts and documentation. The authors specified the analyses and reviewed and tested the output; the test suite and `analysis/cross_check.py` document what has been checked. The decorative icons and illustrations of the interface were generated with Google Gemini (prompts in `art/PROMPTS.md`); they carry no data and do not appear in the figures of the accompanying paper.
 
 ## Licence
 
-MIT. See `LICENSE`.
+MIT (code, documentation and interface artwork). See `LICENSE`. The embedded heading font is derived from Lora and is licensed under the SIL Open Font License 1.1 (`src/fonts/OFL.txt`).

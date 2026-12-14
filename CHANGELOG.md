@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.0 (2026-12-14), revision after peer review
+Interface
+- Illustrated icons and spot illustrations (tabs, step headings, expandable sections, the five outcomes beside the power bars, a key to the three readings, verdict panel, error messages, an introduction that can be hidden, and a header for the reproduction page). The artwork was generated with Google Gemini from the prompts in `art/PROMPTS.md` and cut by `tools/slice_art.py`; it is decorative and embedded in the single page.
+- `?noart` hides the artwork and restores the plain layout. `tools/export_figures.js` uses it, so the paper's figures and screenshots contain no generated artwork (they are pixel-identical to those made without it).
+- The favicon is now the FomiteLab mark. The embedded Latin subset of Lora is renamed "FomiteLab Serif", because "Lora" is a Reserved Font Name under the SIL Open Font License; the licence text is in `src/fonts/OFL.txt`.
+
+Changes requested by reviewers
+- Calibration uncertainty now uses a joint posterior: a Dirichlet(0.5, 0.5, 0.5) prior on (no growth, intermediate categories combined, top category), so that the two calibrating proportions share one denominator. v0.5 drew them independently from Beta posteriors. Ranges in "Plan a study" use the joint posterior (with counts in every category: a Dirichlet posterior over all categories, each draw projected onto the normal model by maximum likelihood).
+- "Interpret results" now asks for a margin of practical importance (default ±10 percentage points). A non-significant comparison whose 95% interval lies within the margin is read "No difference beyond ±margin"; otherwise "Inconclusive". The smallest detectable differences are reported as properties of the design, given the group sizes and the reference group's observed rate, and no longer enter the reading. Generated text follows the same rule.
+- "Plan a study" accepts unequal group sizes (group B optional); required sizes keep the same ratio.
+- The exhibits page adds the maximum-likelihood fit to all four categories of the example survey with observed and fitted frequencies and a goodness-of-fit test, power at the survey's actual group sizes, and Figure 1 panel A shows observed beside fitted shares. The out-of-sample check is described as an internal consistency check and uses the joint posterior.
+- New analysis scripts: `analysis/bias.py` (bias of the density input when the normal model is fitted to data from other distributions) and `analysis/zeros.py` (how the uncensored outcome treats samples without growth); `analysis/sensitivity.py` uses the joint posterior.
+- Two groups on ordered categories: the shift is also estimated directly by maximum likelihood (ordered-probit model with a common SD), with a 95% profile-likelihood interval and a likelihood-ratio test; shown in the "Compare two groups" card and on the exhibits page for the survey's two ordinal comparisons (category counts from Figure 1B–C of the survey, data/group_counts.json).
+- New analysis scripts: `analysis/model_test.py` (model-based versus Mann–Whitney test) and `analysis/group_fit.py` (group-level fit with goodness of fit).
+- Test suite extended to 41 checks.
+
 ## 0.5.0 (2026-11-01)
 Corrections
 - Cliff's delta reported on a few ordered categories is now converted to a latent shift with the ties taken into account. The previous formula, √2·Φ⁻¹((d + 1)/2), ignores ties and roughly halved the shift (0.25 instead of 0.52 SD for d = 0.141 in the example).

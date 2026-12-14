@@ -1,0 +1,57 @@
+{
+ "n": 49,
+ "rows": [
+  {
+   "model": "Normal (main analysis)",
+   "shift_log10": 0.0,
+   "reps": 2000,
+   "four": {
+    "mann_whitney": 0.0505,
+    "model_lrt": 0.0535
+   },
+   "seven": {
+    "mann_whitney": 0.0505,
+    "model_lrt": 0.0505
+   }
+  },
+  {
+   "model": "Normal (main analysis)",
+   "shift_log10": 1.08,
+   "reps": 2000,
+   "four": {
+    "mann_whitney": 0.405,
+    "model_lrt": 0.432
+   },
+   "seven": {
+    "mann_whitney": 0.6195,
+    "model_lrt": 0.6465
+   }
+  },
+  {
+   "model": "Skew-normal, shape -4",
+   "shift_log10": 0.0,
+   "reps": 2000,
+   "four": {
+    "mann_whitney": 0.052,
+    "model_lrt": 0.061
+   },
+   "seven": {
+    "mann_whitney": 0.051,
+    "model_lrt": 0.056
+   }
+  },
+  {
+   "model": "Skew-normal, shape -4",
+   "shift_log10": 1.0,
+   "reps": 2000,
+   "four": {
+    "mann_whitney": 0.394,
+    "model_lrt": 0.407
+   },
+   "seven": {
+    "mann_whitney": 0.8645,
+    "model_lrt": 0.869
+   }
+  }
+ ]
+}

@@ -1,14 +1,18 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 title: "FomiteLab: sample-size planning and interpretation for contamination surveys in which almost every sample is positive"
-version: 0.5.0
-date-released: 2026-11-01
+version: 0.6.0
+date-released: 2026-12-14
 type: software
 authors:
-  - family-names: "Lâm"
-    given-names: "Kiến Thành"
+  - family-names: "Lam"
+    given-names: "Thanh Kien"
+    email: "thanh.lk@vlu.edu.vn"
+    orcid: "https://orcid.org/0009-0003-5878-9278"
     affiliation: "Faculty of Medical Technology, Van Lang University, Ho Chi Minh City, Vietnam"
-  # Add the other authors here, in the same order as in the manuscript.
+  - family-names: "Nguyen"
+    given-names: "Son Minh"
+    affiliation: "Faculty of Medical Technology, Van Lang University, Ho Chi Minh City, Vietnam"
 license: MIT
 keywords:
   - contamination
@@ -24,10 +28,13 @@ abstract: >-
   when almost every sample is positive. It models each sample's true contamination load as a normal latent
   variable observed through colony-count categories, compares the power of binary, ordinal, extended
   ordinal and uncensored outcomes, and reports the smallest difference a completed comparison could detect.
-# After the repository exists, add:
-# repository-code: "https://github.com/<owner>/fomitelab"
-# url: "https://<your-site>.netlify.app"
-# After Zenodo mints the DOI, add:
-# identifiers:
-#   - type: doi
-#     value: "10.5281/zenodo.XXXXXXX"
+doi: "10.5281/zenodo.23849682"
+repository-code: "https://github.com/lamkienthanh92/fomitelab"
+url: "https://fomitelab.netlify.app"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.23849682"
+    description: "All versions (resolves to the latest)"
+  - type: doi
+    value: "10.5281/zenodo.23849683"
+    description: "Version 0.5.0"

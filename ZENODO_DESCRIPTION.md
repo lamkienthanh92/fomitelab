@@ -1,44 +1,32 @@
-# Zenodo record: fields to paste (manual upload)
+# Zenodo: new version 0.6.0 of the existing record
 
-If you publish through the GitHub integration these fields come from `.zenodo.json` and you do not need this file.
+The record already exists (version 0.5.0, DOI 10.5281/zenodo.23849683; all versions, DOI 10.5281/zenodo.23849682). Open it, choose **New version**, and change only what is listed here. Everything else (creators, licence, keywords) is carried over from 0.5.0.
 
-**Resource type:** Software
+**Files:** remove the 0.5.0 zip and upload `fomitelab-v0_6_0.zip`.
 
-**Title:** FomiteLab: sample-size planning and interpretation for contamination surveys in which almost every sample is positive
+**Version:** 0.6.0
 
-**Version:** 0.5.0
+**Publication date:** the day you publish (2026-12-14 if you publish today).
 
-**Publication date:** 2026-10-31
+**Creators (check):** Lam, Thanh Kien (ORCID 0009-0003-5878-9278); Nguyen, Son Minh. Affiliation of both: Faculty of Medical Technology, Van Lang University, Ho Chi Minh City, Vietnam.
 
-**Creators:** Lâm, Kiến Thành (Faculty of Medical Technology, Van Lang University, Ho Chi Minh City, Vietnam); add the other authors in the manuscript's order, with ORCID iDs if available.
+**Description** (replace the old text):
 
-**Description** (HTML is accepted):
-
-> FomiteLab is a free, open-source web tool for planning and interpreting surveys of microbial contamination on everyday objects when almost every sample is positive. It runs entirely in the browser; no data leave the user's computer.
+> FomiteLab is a free, open-source web tool for planning and interpreting surveys of microbial contamination on everyday objects when almost every sample is positive. It runs entirely in the browser; no data leave the user's computer. Live app: https://fomitelab.netlify.app.
 >
-> In such surveys, a yes/no comparison between groups has little power, and counts that stop at a top category (for example more than 300 colonies) lose further information. FomiteLab models each sample's true contamination load as a normal latent variable observed through colony-count categories, calibrated from two proportions (samples with no growth; samples in the top category). Its "Plan a study" workflow compares the power and the required sample size of binary, four-category, extended ordinal and uncensored outcomes and writes a protocol paragraph. Its "Interpret results" workflow takes counts for each comparison and reports Wilson intervals, the Newcombe interval for the risk difference, Fisher's exact test and the smallest difference the design could detect with 80% power, with text for a results section.
+> It models each sample's true contamination load as a normal latent variable observed through colony-count categories, calibrated from two proportions (samples with no growth, samples in the top category) or by maximum likelihood from counts in every category, with a joint Dirichlet posterior for calibration uncertainty. It compares the power and the required sample size of binary, four-category, extended ordinal and uncensored outcomes (equal or unequal groups) and writes a protocol paragraph. For completed comparisons it reports risk differences with Newcombe intervals and Fisher's exact test, reads each comparison against a user-specified margin of practical importance (difference detected, no difference beyond the margin, or inconclusive), and reports the smallest difference the design could detect with 80% power. Two groups recorded on ordered categories can be compared with Cliff's delta, the Mann–Whitney test and a maximum-likelihood latent shift.
 >
-> This record contains the application source (JavaScript, React), the built single-file page, a test suite that compares the statistical routines with SciPy and with published values, the Python scripts used for the simulation analyses of the accompanying manuscript, and the aggregate example counts from a published survey of 98 reusable water bottles (Le et al., 2026). The normal latent-load assumption and the weak external check against one published survey are stated limits. FomiteLab is a planning and reporting aid, not a risk-assessment model.
+> Version 0.6.0 accompanies the revised manuscript. The record contains the application source, the built single-file page, 41 automated checks against SciPy, an independent Python implementation and published values, the Python scripts and results of the simulation analyses, and the aggregate example counts from a published survey of 98 reusable water bottles (Le et al., 2026). The decorative interface artwork was generated with Google Gemini (prompts included) and is not used in any figure of the paper. FomiteLab is a planning and reporting aid, not a risk-assessment model.
 >
-> Run it by opening dist/index.html in a browser; the address dist/index.html#exhibits recomputes the tables and figures of the manuscript. See README.md and DEPLOY.md.
+> Run it by opening dist/index.html in a browser; dist/index.html#exhibits recomputes the tool-generated tables and figures of the manuscript. See README.md.
 
-**Keywords:** contamination; fomites; ceiling effect; censored data; statistical power; sample size; ordinal outcome; exposure assessment; open-source software
+**Related works** (add if missing):
+- Is supplement to: https://github.com/lamkienthanh92/fomitelab (URL; resource type Software)
+- References: 10.38148/JHDS.103E.SKPT26-121_E (DOI; resource type Publication / Journal article)
+- Later, when the paper is published: Is supplement to: the article's DOI (resource type Publication / Journal article)
 
-**License:** MIT License
+**Additional notes:** Code and documentation were written with the assistance of a large language model (Claude, Anthropic); the decorative interface artwork was generated with Google Gemini. The authors reviewed and tested the output.
 
-**Language:** English
+**Funding:** none.
 
-**Related identifiers** (add when available):
-- Is supplement to: the DOI of the accompanying article (resource type: Publication, Article)
-- Cites: 10.38148/JHDS.103E.SKPT26-121_E (Le et al., 2026; Publication, Article)
-- Is identical to / is referenced by: the GitHub repository URL (resource type: Software)
-
-**Funding:** none declared; add if applicable.
-
-**Additional notes:** Developed with the assistance of a large language model (Claude, Anthropic); the authors reviewed and tested the output.
-
-**Files:** upload `fomitelab-v0.5.0.zip` (repository without `node_modules`).
-
-**Access:** Open access.
-
-**Suggested citation:** Lâm KT, et al. FomiteLab v0.5.0 [software]. Zenodo; 2026. doi:<version DOI>.
+After publishing, the new version gets its own DOI. The manuscript cites the all-versions DOI (10.5281/zenodo.23849682), which resolves to the latest version, so nothing in the manuscript has to change.

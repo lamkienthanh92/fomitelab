@@ -1,0 +1,15 @@
+{
+ "source": "Le et al. (2026), J Health Dev Stud 10(3E):1-13, Figure 1B-C. Counts per category (no growth, 1-100, 101-300, > 300 colonies per swab) reconstructed from the published percentages and group sizes; they add up to the published totals (2, 11, 5, 80) for both factors.",
+ "comparisons": {
+  "Bottle condition": {
+   "A": { "name": "Scratched/worn", "counts": [0, 5, 4, 55] },
+   "B": { "name": "New", "counts": [2, 6, 1, 25] },
+   "published": { "cliff": 0.141, "ci": [-0.037, 0.319], "p": 0.090 }
+  },
+  "Washing frequency": {
+   "A": { "name": "Non-daily", "counts": [0, 2, 2, 36] },
+   "B": { "name": "Daily", "counts": [2, 9, 3, 44] },
+   "published": { "cliff": 0.150, "ci": [0.006, 0.294], "p": 0.063 }
+  }
+ }
+}

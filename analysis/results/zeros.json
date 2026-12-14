@@ -1,0 +1,25 @@
+{
+ "reps": 10000,
+ "n": 49,
+ "shift_log10": 1.0,
+ "rows": [
+  {
+   "model": "Zero-inflated normal, SD 1.5",
+   "structural_zero": 0.015875051092636504,
+   "load_0": 0.8698,
+   "load_-1": 0.8503,
+   "load_-3": 0.7997,
+   "excluded": 0.9027,
+   "seven_categories": 0.8541
+  },
+  {
+   "model": "Zero-inflated normal, SD 1.0",
+   "structural_zero": 0.020127667353153227,
+   "load_0": 0.9897,
+   "load_-1": 0.9782,
+   "load_-3": 0.9262,
+   "excluded": 0.9981,
+   "seven_categories": 0.9925
+  }
+ ]
+}

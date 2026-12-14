@@ -1,6 +1,6 @@
 {
   "name": "fomitelab",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Sample-size planning and interpretation for contamination surveys when almost every sample is positive (latent-variable model, runs in the browser).",
   "private": true,
   "license": "MIT",
